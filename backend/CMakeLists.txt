@@ -49,8 +49,12 @@ if(BUILD_TESTING)
         tests/unit/config_loader_test.cpp
         tests/unit/migration_runner_test.cpp
         tests/unit/mysql_connection_test.cpp
+        tests/unit/schema_migrations_test.cpp
     )
     target_link_libraries(nexcart_unit_tests PRIVATE nexcart_core GTest::gtest_main)
+    target_compile_definitions(nexcart_unit_tests PRIVATE
+        NEXCART_MIGRATIONS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/migrations"
+    )
     nexcart_configure_target(nexcart_unit_tests)
 
     add_test(NAME backend_unit_tests COMMAND nexcart_unit_tests)

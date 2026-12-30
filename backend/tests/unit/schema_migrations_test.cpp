@@ -1,0 +1,69 @@
+#include <gtest/gtest.h>
+
+#include <string>
+
+#include "nexcart/infrastructure/database/migration_runner.h"
+
+namespace {
+
+using nexcart::infrastructure::database::load_migrations;
+using nexcart::infrastructure::database::split_sql_statements;
+
+TEST(SchemaMigrationsTest, LoadsInitialUserSchemaMigrationsInOrder) {
+    const auto migrations = load_migrations(NEXCART_MIGRATIONS_DIR);
+
+    ASSERT_TRUE(migrations.has_value()) << migrations.error().message;
+    ASSERT_EQ(migrations->size(), 4U);
+    EXPECT_EQ((*migrations)[0].version, "0001_create_roles_table");
+    EXPECT_EQ((*migrations)[1].version, "0002_create_users_table");
+    EXPECT_EQ((*migrations)[2].version, "0003_create_addresses_table");
+    EXPECT_EQ((*migrations)[3].version, "0004_seed_roles");
+}
+
+TEST(SchemaMigrationsTest, DefinesRolesUsersAndAddressesConstraints) {
+    const auto migrations = load_migrations(NEXCART_MIGRATIONS_DIR);
+
+    ASSERT_TRUE(migrations.has_value()) << migrations.error().message;
+    ASSERT_EQ(migrations->size(), 4U);
+
+    const auto role_statements = split_sql_statements((*migrations)[0].sql);
+    ASSERT_EQ(role_statements.size(), 1U);
+    EXPECT_NE(role_statements[0].find("CREATE TABLE roles"), std::string::npos);
+    EXPECT_NE(role_statements[0].find("CONSTRAINT uq_roles_name UNIQUE (name)"), std::string::npos);
+
+    const auto user_statements = split_sql_statements((*migrations)[1].sql);
+    ASSERT_EQ(user_statements.size(), 1U);
+    EXPECT_NE(user_statements[0].find("CREATE TABLE users"), std::string::npos);
+    EXPECT_NE(user_statements[0].find("CONSTRAINT uq_users_email UNIQUE (email)"), std::string::npos);
+    EXPECT_NE(user_statements[0].find("CONSTRAINT fk_users_role_id FOREIGN KEY (role_id) REFERENCES roles (id)"),
+              std::string::npos);
+    EXPECT_NE(user_statements[0].find("INDEX idx_users_role_id (role_id)"), std::string::npos);
+
+    const auto address_statements = split_sql_statements((*migrations)[2].sql);
+    ASSERT_EQ(address_statements.size(), 1U);
+    EXPECT_NE(address_statements[0].find("CREATE TABLE addresses"), std::string::npos);
+    EXPECT_NE(address_statements[0].find("CONSTRAINT fk_addresses_user_id FOREIGN KEY (user_id) REFERENCES users (id) "
+                                         "ON DELETE CASCADE ON UPDATE CASCADE"),
+              std::string::npos);
+    EXPECT_NE(address_statements[0].find("INDEX idx_addresses_user_id (user_id)"), std::string::npos);
+
+    const auto seed_statements = split_sql_statements((*migrations)[3].sql);
+    ASSERT_EQ(seed_statements.size(), 1U);
+    EXPECT_NE(seed_statements[0].find("INSERT INTO roles (name, description)"), std::string::npos);
+    EXPECT_NE(seed_statements[0].find("'customer'"), std::string::npos);
+    EXPECT_NE(seed_statements[0].find("'admin'"), std::string::npos);
+}
+
+TEST(SchemaMigrationsTest, MigrationFilesContainNoComments) {
+    const auto migrations = load_migrations(NEXCART_MIGRATIONS_DIR);
+
+    ASSERT_TRUE(migrations.has_value()) << migrations.error().message;
+
+    for (const auto& migration : *migrations) {
+        EXPECT_EQ(migration.sql.find("--"), std::string::npos) << migration.version;
+        EXPECT_EQ(migration.sql.find("/*"), std::string::npos) << migration.version;
+        EXPECT_EQ(migration.sql.find("#"), std::string::npos) << migration.version;
+    }
+}
+
+}

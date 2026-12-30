@@ -19,6 +19,15 @@ Sequence numbers must be unique. Migrations are ordered by numeric sequence, not
 - Because MySQL data definition statements commit implicitly, a migration that fails midway can leave earlier statements applied without recording the migration. Keep migrations small and focused, and inspect database state before retrying a failed migration.
 - Applied migrations are never edited or deleted. Correct mistakes with a new, higher-numbered migration.
 
+## Current Migrations
+
+| File                           | Description                                                    |
+| ------------------------------ | -------------------------------------------------------------- |
+| `0001_create_roles_table.sql`  | Creates the `roles` table with a unique role name              |
+| `0002_create_users_table.sql`  | Creates the `users` table with role reference and unique email |
+| `0003_create_addresses_table.sql` | Creates the `addresses` table owned by users                |
+| `0004_seed_roles.sql`          | Inserts the initial `customer` and `admin` roles               |
+
 ## Applying Migrations
 
 The runner reads database connection settings from the same `NEXCART_DB_*` environment variables used by the backend and creates the `schema_migrations` table when it does not exist. Export the database variables, then run:

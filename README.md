@@ -4,7 +4,7 @@ NexCart is an omnichannel e-commerce platform for discovering, purchasing, and m
 
 ## Current Status
 
-Phase 04 — Database Foundation is complete. The backend now connects to MySQL 8 through a typed, validated database configuration and Drogon ORM connection pool, exposes a database-backed `GET /api/v1/health` endpoint, and includes a forward-only `nexcart_migrate` runner with checksum verification and SQL statement splitting. Database connectivity, migrations, and health behavior have been verified against MySQL 8.4. Domain schemas begin in Phase 05.
+Phase 05 — User Database is complete. The initial schema migrations create the `roles`, `users`, and `addresses` tables with foreign keys, indexes, check constraints, and seeded `customer` and `admin` roles. The migrations apply cleanly through `nexcart_migrate` and are covered by unit tests alongside the existing database infrastructure. Authentication, authorization, and user management APIs build on this schema in Phases 06 to 08.
 
 ## Platform Components
 
@@ -41,6 +41,10 @@ Phase 04 — Database Foundation is complete. The backend now connects to MySQL 
 │   │   ├── http/
 │   │   └── infrastructure/
 │   ├── migrations/
+│   │   ├── 0001_create_roles_table.sql
+│   │   ├── 0002_create_users_table.sql
+│   │   ├── 0003_create_addresses_table.sql
+│   │   ├── 0004_seed_roles.sql
 │   │   └── README.md
 │   ├── src/
 │   │   ├── application/

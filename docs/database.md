@@ -63,6 +63,27 @@ When the check fails or times out, the endpoint returns `503 Service Unavailable
 
 The database error is logged server-side without exposing connection details to the client.
 
+## User Schema
+
+Phase 05 introduces the identity tables in `backend/migrations`:
+
+| Migration                      | Purpose                                                                 |
+| ------------------------------ | ----------------------------------------------------------------------- |
+| `0001_create_roles_table.sql`  | Creates `roles` with a unique `name` and non-empty name check          |
+| `0002_create_users_table.sql`  | Creates `users` linked to `roles` with a unique `email` and active flag |
+| `0003_create_addresses_table.sql` | Creates `addresses` linked to `users` with cascade delete            |
+| `0004_seed_roles.sql`          | Seeds the `customer` and `admin` roles                                  |
+
+Relationships and constraints:
+
+- `roles` has one row per role; `name` is unique and required.
+- `users.role_id` references `roles.id` with `ON DELETE RESTRICT` and `ON UPDATE CASCADE`. Each user has exactly one role.
+- `users.email` is unique and case-insensitive under the `utf8mb4_0900_ai_ci` collation. Passwords are stored only as `password_hash`.
+- `addresses.user_id` references `users.id` with `ON DELETE CASCADE` and `ON UPDATE CASCADE`, and is indexed by `idx_addresses_user_id`.
+- `users` indexes `role_id` through `idx_users_role_id`, and `roles` enforces unique names through `uq_roles_name`.
+- Boolean flags such as `is_active` and `is_default` are restricted to `0` or `1`, and required text fields reject empty or whitespace-only values.
+- All tables use InnoDB, `utf8mb4`, and UTC `TIMESTAMP` columns for `created_at` and `updated_at`.
+
 ## Migrations
 
 Migration files live in `backend/migrations` and follow the `NNNN_description.sql` naming convention. The project-level rules are documented in `backend/migrations/README.md`. The `nexcart_migrate` executable applies pending migrations and tracks them in the `schema_migrations` table.
