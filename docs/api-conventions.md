@@ -223,6 +223,33 @@ Administrative user management endpoints require an admin bearer token with `man
 
 `PATCH /api/v1/admin/users/{id}` accepts any non-empty subset of `email`, `full_name`, `phone`, `role`, and `is_active`. Administrators cannot change their own admin role or deactivate their own account, which returns `422` with `validation_failed`. Unknown users return `404` with `not_found`, duplicate emails return `409` with `conflict`, and responses return the updated user object.
 
+### Category Endpoints
+
+Public category browsing requires no authentication:
+
+| Method | Path                      | Authentication | Success  | Purpose                                    |
+| ------ | ------------------------- | -------------- | -------- | ------------------------------------------ |
+| `GET`  | `/api/v1/categories`      | Public         | `200 OK` | List active categories with pagination     |
+| `GET`  | `/api/v1/categories/{id}` | Public         | `200 OK` | Return an active category                  |
+
+Category objects contain `id`, `parent_id`, `name`, `slug`, `description`, `is_active`, `created_at`, and `updated_at`. `parent_id` and `description` are nullable. Public listings and lookups expose only active categories, and inactive or missing categories return `404` with `not_found`.
+
+Administrative category endpoints require an admin bearer token with `manage_categories` permission:
+
+| Method   | Path                            | Authentication | Success          | Purpose                                      |
+| -------- | ------------------------------- | -------------- | ---------------- | -------------------------------------------- |
+| `GET`    | `/api/v1/admin/categories`      | Admin bearer   | `200 OK`         | List categories with pagination and filters  |
+| `POST`   | `/api/v1/admin/categories`      | Admin bearer   | `201 Created`    | Create a category                            |
+| `GET`    | `/api/v1/admin/categories/{id}` | Admin bearer   | `200 OK`         | Return a category                            |
+| `PATCH`  | `/api/v1/admin/categories/{id}` | Admin bearer   | `200 OK`         | Update a category                            |
+| `DELETE` | `/api/v1/admin/categories/{id}` | Admin bearer   | `204 No Content` | Delete a category                            |
+
+Both category listings return category objects in `data` and pagination metadata in `meta.pagination` with `page`, `per_page`, `total_items`, and `total_pages`. Supported query parameters are `page` (`1` to `1000000`, default `1`), `per_page` (`1` to `100`, default `20`), `search` (case-insensitive name or slug match, at most `100` characters), `parent_id` (positive integer), `sort_by` (`name`, `created_at`, or `updated_at`, default `name`), and `sort_order` (`asc` or `desc`, default `asc`). The administrative listing additionally supports `is_active` (`true`, `false`, `1`, or `0`). Invalid query parameters return `422` with `validation_failed` and field-level details.
+
+Creating a category requires `name` and accepts optional `slug`, `description`, `parent_id`, and `is_active`. Names are trimmed and limited to `100` characters. Slugs are trimmed, lowercased, limited to `120` characters, and normalized so spaces, underscores, and repeated hyphens become single hyphens; only letters, numbers, spaces, underscores, and hyphens are accepted. When `slug` is omitted, it is generated from the name. Descriptions are trimmed, cleared by `null` or whitespace-only text, and limited to `500` characters. `is_active` defaults to `true`, and `parent_id` must reference an existing category.
+
+Category updates accept any non-empty subset of `name`, `slug`, `description`, `parent_id`, and `is_active`. `description` and `parent_id` accept `null` or whitespace-only text to clear the value, while `slug` cannot be cleared. Parents cannot reference the category itself or create a hierarchy cycle, which returns `422` with `validation_failed` and the `parent_id` field. Duplicate names or slugs return `409` with `conflict`. Deleting a category that has children or is still in use returns `409` with `conflict`. Unknown categories return `404` with `not_found`, and invalid path IDs return `422` with `validation_failed` and the `id` field.
+
 ## Compatibility
 
 - Error codes and envelope structure are part of the public API contract.

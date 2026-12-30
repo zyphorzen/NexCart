@@ -131,3 +131,8 @@ request "/api/v1/users/me/addresses/not-a-number" "$customer_token" "422" "valid
 request "/api/v1/admin/users" "" "401" "unauthorized"
 request "/api/v1/admin/users" "$customer_token" "403" "forbidden"
 request "/api/v1/admin/users/not-a-number" "$admin_token" "422" "validation_failed" '"field"[[:space:]]*:[[:space:]]*"id"'
+request "/api/v1/categories/not-a-number" "" "422" "validation_failed" '"field"[[:space:]]*:[[:space:]]*"id"'
+request "/api/v1/admin/categories" "" "401" "unauthorized"
+request "/api/v1/admin/categories" "$customer_token" "403" "forbidden"
+request "/api/v1/admin/categories/not-a-number" "$admin_token" "422" "validation_failed" '"field"[[:space:]]*:[[:space:]]*"id"'
+request "/api/v1/admin/categories?page=0" "$admin_token" "422" "validation_failed" '"field"[[:space:]]*:[[:space:]]*"page"'

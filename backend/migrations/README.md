@@ -28,6 +28,7 @@ Sequence numbers must be unique. Migrations are ordered by numeric sequence, not
 | `0003_create_addresses_table.sql` | Creates the `addresses` table owned by users                |
 | `0004_seed_roles.sql`          | Inserts the initial `customer` and `admin` roles               |
 | `0005_create_refresh_tokens_table.sql` | Creates the `refresh_tokens` table for hashed refresh tokens |
+| `0006_create_categories_table.sql` | Creates the `categories` hierarchy table                   |
 
 ## Applying Migrations
 

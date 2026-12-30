@@ -9,23 +9,24 @@ namespace {
 using nexcart::infrastructure::database::load_migrations;
 using nexcart::infrastructure::database::split_sql_statements;
 
-TEST(SchemaMigrationsTest, LoadsInitialUserSchemaMigrationsInOrder) {
+TEST(SchemaMigrationsTest, LoadsSchemaMigrationsInOrder) {
     const auto migrations = load_migrations(NEXCART_MIGRATIONS_DIR);
 
     ASSERT_TRUE(migrations.has_value()) << migrations.error().message;
-    ASSERT_EQ(migrations->size(), 5U);
+    ASSERT_EQ(migrations->size(), 6U);
     EXPECT_EQ((*migrations)[0].version, "0001_create_roles_table");
     EXPECT_EQ((*migrations)[1].version, "0002_create_users_table");
     EXPECT_EQ((*migrations)[2].version, "0003_create_addresses_table");
     EXPECT_EQ((*migrations)[3].version, "0004_seed_roles");
     EXPECT_EQ((*migrations)[4].version, "0005_create_refresh_tokens_table");
+    EXPECT_EQ((*migrations)[5].version, "0006_create_categories_table");
 }
 
-TEST(SchemaMigrationsTest, DefinesRolesUsersAndAddressesConstraints) {
+TEST(SchemaMigrationsTest, DefinesIdentityAndCategoryConstraints) {
     const auto migrations = load_migrations(NEXCART_MIGRATIONS_DIR);
 
     ASSERT_TRUE(migrations.has_value()) << migrations.error().message;
-    ASSERT_EQ(migrations->size(), 5U);
+    ASSERT_EQ(migrations->size(), 6U);
 
     const auto role_statements = split_sql_statements((*migrations)[0].sql);
     ASSERT_EQ(role_statements.size(), 1U);
@@ -63,6 +64,20 @@ TEST(SchemaMigrationsTest, DefinesRolesUsersAndAddressesConstraints) {
                                                "REFERENCES users (id) ON DELETE CASCADE ON UPDATE CASCADE"),
               std::string::npos);
     EXPECT_NE(refresh_token_statements[0].find("INDEX idx_refresh_tokens_user_id (user_id)"), std::string::npos);
+
+    const auto category_statements = split_sql_statements((*migrations)[5].sql);
+    ASSERT_EQ(category_statements.size(), 1U);
+    EXPECT_NE(category_statements[0].find("CREATE TABLE categories"), std::string::npos);
+    EXPECT_NE(category_statements[0].find("CONSTRAINT uq_categories_name UNIQUE (name)"), std::string::npos);
+    EXPECT_NE(category_statements[0].find("CONSTRAINT uq_categories_slug UNIQUE (slug)"), std::string::npos);
+    EXPECT_NE(category_statements[0].find("CONSTRAINT fk_categories_parent_id FOREIGN KEY (parent_id) REFERENCES "
+                                          "categories (id) ON DELETE RESTRICT ON UPDATE CASCADE"),
+              std::string::npos);
+    EXPECT_NE(category_statements[0].find("CONSTRAINT chk_categories_not_self_parent CHECK (parent_id IS NULL OR "
+                                          "parent_id <> id)"),
+              std::string::npos);
+    EXPECT_NE(category_statements[0].find("INDEX idx_categories_parent_id (parent_id)"), std::string::npos);
+    EXPECT_NE(category_statements[0].find("INDEX idx_categories_is_active (is_active)"), std::string::npos);
 }
 
 TEST(SchemaMigrationsTest, MigrationFilesContainNoComments) {

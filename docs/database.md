@@ -87,6 +87,21 @@ Relationships and constraints:
 - Boolean flags such as `is_active` and `is_default` are restricted to `0` or `1`, and required text fields reject empty or whitespace-only values.
 - All tables use InnoDB, `utf8mb4`, and UTC `TIMESTAMP` columns for `created_at` and `updated_at`.
 
+## Category Schema
+
+Phase 09 adds the category hierarchy in `backend/migrations`:
+
+| Migration                          | Purpose                                                               |
+| ---------------------------------- | --------------------------------------------------------------------- |
+| `0006_create_categories_table.sql` | Creates `categories` with a self-referencing parent and unique slugs  |
+
+Relationships and constraints:
+
+- `categories.parent_id` references `categories.id` with `ON DELETE RESTRICT` and `ON UPDATE CASCADE`, indexed by `idx_categories_parent_id`. Deleting a category with children is rejected by the database and the application.
+- `categories.name` and `categories.slug` are unique under the `utf8mb4_0900_ai_ci` collation and must be non-empty after trimming.
+- `is_active` is restricted to `0` or `1` and indexed by `idx_categories_is_active` for public visibility queries.
+- A check constraint prevents a category from referencing itself as its parent, and the application validates parent existence and rejects hierarchy cycles on every create and update.
+
 ## Migrations
 
 Migration files live in `backend/migrations` and follow the `NNNN_description.sql` naming convention. The project-level rules are documented in `backend/migrations/README.md`. The `nexcart_migrate` executable applies pending migrations and tracks them in the `schema_migrations` table.

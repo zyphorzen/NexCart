@@ -113,6 +113,7 @@ Key data rules:
 - Monetary values use fixed-precision decimal columns rather than floating-point types.
 - Stock changes execute inside transactions with row-level locking to prevent overselling under concurrency.
 - Address default changes execute inside transactions with per-user row locking so exactly one default address is maintained whenever a customer has addresses.
+- Category hierarchies reject self-parenting and cycles in the application layer, and `ON DELETE RESTRICT` prevents deleting categories that still have children.
 - Order records preserve the price and product information required for historical accuracy.
 - Payment operations are idempotent and reconciled against recorded payment state.
 - Timestamps are stored in UTC.
