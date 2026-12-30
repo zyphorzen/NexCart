@@ -67,6 +67,20 @@ public:
         return user;
     }
 
+    nexcart::domain::users::UserListResult list(const nexcart::domain::users::UserListQuery&) override {
+        return nexcart::domain::users::UserListResult{users, static_cast<std::uint64_t>(users.size())};
+    }
+
+    User update(const User& user) override {
+        for (auto& existing : users) {
+            if (existing.id == user.id) {
+                existing = user;
+                return existing;
+            }
+        }
+        throw AppError(ErrorCode::not_found, "User not found.");
+    }
+
     std::vector<User> users;
 
 private:

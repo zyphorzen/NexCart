@@ -14,53 +14,10 @@
 #include "nexcart/core/error.h"
 #include "nexcart/http/api_response.h"
 #include "nexcart/http/auth_context.h"
+#include "nexcart/http/payload_helpers.h"
 
 namespace nexcart::http {
 namespace {
-
-Json::Value require_json_object(const drogon::HttpRequestPtr& request) {
-    const auto body = request->getJsonObject();
-    if (body == nullptr || !body->isObject()) {
-        throw core::AppError(core::ErrorCode::bad_request);
-    }
-    return *body;
-}
-
-std::string required_string_field(const Json::Value& body, const char* field) {
-    const Json::Value& value = body[field];
-    if (!value.isString()) {
-        throw core::AppError(core::ErrorCode::validation_failed,
-                             std::vector<core::ErrorDetail>{{field, "must be a string"}});
-    }
-    return value.asString();
-}
-
-std::optional<std::string> optional_string_field(const Json::Value& body, const char* field) {
-    if (!body.isMember(field) || body[field].isNull()) {
-        return std::nullopt;
-    }
-    const Json::Value& value = body[field];
-    if (!value.isString()) {
-        throw core::AppError(core::ErrorCode::validation_failed,
-                             std::vector<core::ErrorDetail>{{field, "must be a string"}});
-    }
-    return value.asString();
-}
-
-Json::Value user_to_json(const domain::users::User& user) {
-    Json::Value data{Json::objectValue};
-    data["id"] = static_cast<Json::UInt64>(user.id);
-    data["email"] = user.email;
-    data["full_name"] = user.full_name;
-    data["phone"] = user.phone.has_value() ? Json::Value{*user.phone} : Json::Value{Json::nullValue};
-    data["role"] = user.role_name;
-    data["is_active"] = user.is_active;
-    data["email_verified_at"] =
-        user.email_verified_at.has_value() ? Json::Value{*user.email_verified_at} : Json::Value{Json::nullValue};
-    data["created_at"] = user.created_at;
-    data["updated_at"] = user.updated_at;
-    return data;
-}
 
 Json::Value tokens_to_json(const application::auth::AuthTokens& tokens) {
     Json::Value data{Json::objectValue};

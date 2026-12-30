@@ -125,3 +125,9 @@ request "/api/v1/admin/access" "$admin_token" "200" "" '"role"[[:space:]]*:[[:sp
 request "/api/v1/customer/access" "" "401" "unauthorized"
 request "/api/v1/customer/access" "$admin_token" "403" "forbidden"
 request "/api/v1/customer/access" "$customer_token" "200" "" '"role"[[:space:]]*:[[:space:]]*"customer"'
+request "/api/v1/users/me" "" "401" "unauthorized"
+request "/api/v1/users/me" "$admin_token" "403" "forbidden"
+request "/api/v1/users/me/addresses/not-a-number" "$customer_token" "422" "validation_failed" '"field"[[:space:]]*:[[:space:]]*"id"'
+request "/api/v1/admin/users" "" "401" "unauthorized"
+request "/api/v1/admin/users" "$customer_token" "403" "forbidden"
+request "/api/v1/admin/users/not-a-number" "$admin_token" "422" "validation_failed" '"field"[[:space:]]*:[[:space:]]*"id"'

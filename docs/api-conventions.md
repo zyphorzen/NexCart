@@ -193,6 +193,36 @@ Registration accepts `email`, `password`, and `full_name`, with an optional `pho
 
 User objects contain `id`, `email`, `full_name`, `phone`, `role`, `is_active`, `email_verified_at`, `created_at`, and `updated_at`, and never include password hashes. Duplicate registration returns `409` with `conflict`. Failed login for unknown, inactive, or mismatched accounts returns `401` with `unauthorized` and the message `Invalid email or password.`. Invalid request fields return `422` with `validation_failed` and field-level details, while malformed JSON returns `400` with `bad_request`. Logout requires a bearer access token and a `refresh_token` in the request body; it revokes only a token owned by the authenticated user and responds with an empty `204` body.
 
+### User Management Endpoints
+
+Customer profile and address endpoints require a customer bearer token with `manage_own_profile` or `manage_own_addresses` permissions:
+
+| Method   | Path                                  | Authentication  | Success      | Purpose                              |
+| -------- | ------------------------------------- | --------------- | ------------ | ------------------------------------ |
+| `GET`    | `/api/v1/users/me`                    | Customer bearer | `200 OK`     | Return the authenticated profile     |
+| `PATCH`  | `/api/v1/users/me`                    | Customer bearer | `200 OK`     | Update the authenticated profile     |
+| `GET`    | `/api/v1/users/me/addresses`          | Customer bearer | `200 OK`     | List owned addresses                 |
+| `POST`   | `/api/v1/users/me/addresses`          | Customer bearer | `201 Created`| Create an owned address              |
+| `GET`    | `/api/v1/users/me/addresses/{id}`     | Customer bearer | `200 OK`     | Return an owned address              |
+| `PATCH`  | `/api/v1/users/me/addresses/{id}`     | Customer bearer | `200 OK`     | Update an owned address              |
+| `DELETE` | `/api/v1/users/me/addresses/{id}`     | Customer bearer | `204 No Content` | Delete an owned address          |
+
+Profile updates accept any non-empty subset of `email`, `full_name`, and `phone`. `phone` accepts a string or `null`; `null` or whitespace-only text clears the value. Email addresses are trimmed and lowercased, duplicate emails return `409` with `conflict`, and invalid fields return `422` with `validation_failed`. Profile responses use the same user object shape as authentication endpoints and never include password hashes.
+
+Address objects contain `id`, `label`, `recipient_name`, `phone`, `address_line_1`, `address_line_2`, `city`, `state`, `postal_code`, `country_code`, `is_default`, `created_at`, and `updated_at`. Creating or replacing an address validates all required fields, normalizes whitespace, and uppercases the two-letter `country_code`. `label` defaults to `Home` when omitted during creation. `address_line_2` and `state` are nullable; sending `null` or whitespace-only text clears them. Address updates accept any non-empty subset of address fields. The first address created for a customer becomes the default automatically. Setting `is_default` to `true` clears any previous default, deleting or unsetting the default promotes another owned address so one default remains whenever the customer has addresses. Missing addresses and addresses owned by another user return `404` with `not_found`. Invalid path IDs return `422` with `validation_failed` and the `id` field.
+
+Administrative user management endpoints require an admin bearer token with `manage_users` permission:
+
+| Method  | Path                       | Authentication | Success   | Purpose                                     |
+| ------- | -------------------------- | -------------- | --------- | ------------------------------------------- |
+| `GET`   | `/api/v1/admin/users`      | Admin bearer   | `200 OK`  | List users with pagination and filters      |
+| `GET`   | `/api/v1/admin/users/{id}` | Admin bearer   | `200 OK`  | Return a user                               |
+| `PATCH` | `/api/v1/admin/users/{id}` | Admin bearer   | `200 OK`  | Update a user's role, status, or profile    |
+
+`GET /api/v1/admin/users` returns user objects in `data` and pagination metadata in `meta.pagination` with `page`, `per_page`, `total_items`, and `total_pages`. Supported query parameters are `page` (`1` to `1000000`, default `1`), `per_page` (`1` to `100`, default `20`), `search` (case-insensitive email or full-name match, at most `100` characters), `role` (`customer` or `admin`), `is_active` (`true`, `false`, `1`, or `0`), `sort_by` (`created_at`, `updated_at`, `email`, or `full_name`, default `created_at`), and `sort_order` (`asc` or `desc`, default `desc`). Invalid query parameters return `422` with `validation_failed` and field-level details.
+
+`PATCH /api/v1/admin/users/{id}` accepts any non-empty subset of `email`, `full_name`, `phone`, `role`, and `is_active`. Administrators cannot change their own admin role or deactivate their own account, which returns `422` with `validation_failed`. Unknown users return `404` with `not_found`, duplicate emails return `409` with `conflict`, and responses return the updated user object.
+
 ## Compatibility
 
 - Error codes and envelope structure are part of the public API contract.

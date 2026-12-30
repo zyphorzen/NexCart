@@ -16,6 +16,8 @@ public:
     [[nodiscard]] std::optional<domain::users::User> find_by_email(std::string_view email) override;
     [[nodiscard]] std::optional<domain::users::User> find_by_id(std::uint64_t user_id) override;
     [[nodiscard]] domain::users::User create(const domain::users::NewUser& new_user) override;
+    [[nodiscard]] domain::users::UserListResult list(const domain::users::UserListQuery& query) override;
+    [[nodiscard]] domain::users::User update(const domain::users::User& user) override;
 
 private:
     database::DbClientProvider client_provider_;

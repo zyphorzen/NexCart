@@ -80,7 +80,7 @@ Relationships and constraints:
 - `roles` has one row per role; `name` is unique and required.
 - `users.role_id` references `roles.id` with `ON DELETE RESTRICT` and `ON UPDATE CASCADE`. Each user has exactly one role.
 - `users.email` is unique and case-insensitive under the `utf8mb4_0900_ai_ci` collation. Passwords are stored only as `password_hash`.
-- `addresses.user_id` references `users.id` with `ON DELETE CASCADE` and `ON UPDATE CASCADE`, and is indexed by `idx_addresses_user_id`.
+- `addresses.user_id` references `users.id` with `ON DELETE CASCADE` and `ON UPDATE CASCADE`, and is indexed by `idx_addresses_user_id`. The application updates `is_default` flags transactionally with per-user locking so a customer with addresses always has exactly one default address.
 - `users` indexes `role_id` through `idx_users_role_id`, and `roles` enforces unique names through `uq_roles_name`.
 - `refresh_tokens.user_id` references `users.id` with `ON DELETE CASCADE` and `ON UPDATE CASCADE`, indexed by `idx_refresh_tokens_user_id`. Token values are stored only as SHA-256 hashes in `token_hash`, which is unique through `uq_refresh_tokens_token_hash`.
 - `refresh_tokens` records `expires_at` and `revoked_at` to support expiry checks, rotation, and logout revocation. The `idx_refresh_tokens_expires_at` index supports expiry maintenance queries.

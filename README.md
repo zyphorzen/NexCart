@@ -4,7 +4,7 @@ NexCart is an omnichannel e-commerce platform for discovering, purchasing, and m
 
 ## Current Status
 
-Phase 07 — Authorization is complete. The backend combines customer registration, login, Argon2id password hashing, HS256 JWT access tokens, hashed and rotating refresh tokens stored in MySQL, logout, and bearer authentication with role-based access control for the `customer` and `admin` roles. A central domain permission policy maps each role to its capabilities, and authorization is enforced by both route middleware and application services so insufficient permissions return the standard `403 forbidden` envelope. Protected authorization probe endpoints live under `/api/v1/admin/access` and `/api/v1/customer/access`, and the authorization rules are covered by unit tests and HTTP smoke tests. User management APIs build on this foundation in Phase 08.
+Phase 08 — User Management is complete. The backend provides customer profile retrieval and updates plus address CRUD under `/api/v1/users/me`, with ownership checks, field validation, and transaction-safe default-address handling. Administrators can list, inspect, and update user accounts, roles, and active status under `/api/v1/admin/users` with search, filtering, sorting, and pagination. Authentication, authorization, and user management behavior are covered by unit tests and HTTP smoke tests, and everything builds on the MySQL identity schema, JWT authentication, and role-based authorization from earlier phases.
 
 ## Platform Components
 
@@ -151,7 +151,7 @@ Authentication settings are validated at startup as well:
 | `NEXCART_JWT_ACCESS_TTL_SECONDS`    | `900`     | Integer from `60` to `86400`                                      |
 | `NEXCART_REFRESH_TOKEN_TTL_SECONDS` | `2592000` | Integer from `300` to `31536000`                                  |
 
-Empty optional values are treated as unset and use defaults. `GET /api/v1/health` reports database connectivity. Authentication routes live under `/api/v1/auth` and role-protected authorization routes live under `/api/v1/admin/access` and `/api/v1/customer/access`, as documented in [API Conventions](docs/api-conventions.md); unmatched requests receive the standard JSON `not_found` error envelope.
+Empty optional values are treated as unset and use defaults. `GET /api/v1/health` reports database connectivity. Authentication routes live under `/api/v1/auth`, authorization routes under `/api/v1/admin/access` and `/api/v1/customer/access`, customer profile and address routes under `/api/v1/users/me`, and administrative user management routes under `/api/v1/admin/users`, as documented in [API Conventions](docs/api-conventions.md); unmatched requests receive the standard JSON `not_found` error envelope.
 
 ### Database and Migrations
 

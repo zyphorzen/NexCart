@@ -24,11 +24,15 @@ endfunction()
 add_library(nexcart_core STATIC
     src/application/auth/auth_service.cpp
     src/application/authorization/authorization_service.cpp
+    src/application/users/user_service.cpp
     src/config/config_loader.cpp
     src/core/error.cpp
+    src/core/validation.cpp
     src/domain/authorization/permission.cpp
     src/domain/authorization/permission_policy.cpp
     src/domain/authorization/role.cpp
+    src/domain/users/user_query.cpp
+    src/http/admin_user_controller.cpp
     src/http/api_response.cpp
     src/http/auth_context.cpp
     src/http/auth_controller.cpp
@@ -37,8 +41,11 @@ add_library(nexcart_core STATIC
     src/http/authorization_middleware.cpp
     src/http/error_handler.cpp
     src/http/health_controller.cpp
+    src/http/payload_helpers.cpp
+    src/http/user_controller.cpp
     src/infrastructure/database/migration_runner.cpp
     src/infrastructure/database/mysql_connection.cpp
+    src/infrastructure/mysql/mysql_address_repository.cpp
     src/infrastructure/mysql/mysql_refresh_token_repository.cpp
     src/infrastructure/mysql/mysql_user_repository.cpp
     src/infrastructure/security/argon2_password_hasher.cpp
@@ -72,6 +79,8 @@ if(BUILD_TESTING)
         tests/unit/mysql_connection_test.cpp
         tests/unit/password_hasher_test.cpp
         tests/unit/schema_migrations_test.cpp
+        tests/unit/user_query_test.cpp
+        tests/unit/user_service_test.cpp
     )
     target_link_libraries(nexcart_unit_tests PRIVATE nexcart_core GTest::gtest_main)
     target_compile_definitions(nexcart_unit_tests PRIVATE
