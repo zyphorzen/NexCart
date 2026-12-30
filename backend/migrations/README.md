@@ -31,6 +31,9 @@ Sequence numbers must be unique. Migrations are ordered by numeric sequence, not
 | `0006_create_categories_table.sql` | Creates the `categories` hierarchy table                   |
 | `0007_create_products_table.sql` | Creates the `products` catalog table                       |
 | `0008_create_product_images_table.sql` | Creates the `product_images` table owned by products   |
+| `0009_create_inventory_items_table.sql` | Creates the `inventory_items` stock table per product  |
+| `0010_create_inventory_adjustments_table.sql` | Creates the `inventory_adjustments` history table |
+| `0011_seed_inventory_items.sql` | Creates zero-quantity inventory rows for existing products |
 
 ## Applying Migrations
 

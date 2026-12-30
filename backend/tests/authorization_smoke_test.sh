@@ -141,3 +141,7 @@ request "/api/v1/admin/products" "" "401" "unauthorized"
 request "/api/v1/admin/products" "$customer_token" "403" "forbidden"
 request "/api/v1/admin/products/not-a-number" "$admin_token" "422" "validation_failed" '"field"[[:space:]]*:[[:space:]]*"id"'
 request "/api/v1/admin/products?category_id=0" "$admin_token" "422" "validation_failed" '"field"[[:space:]]*:[[:space:]]*"category_id"'
+request "/api/v1/admin/inventory" "" "401" "unauthorized"
+request "/api/v1/admin/inventory" "$customer_token" "403" "forbidden"
+request "/api/v1/admin/inventory/not-a-number" "$admin_token" "422" "validation_failed" '"field"[[:space:]]*:[[:space:]]*"id"'
+request "/api/v1/admin/inventory?page=0" "$admin_token" "422" "validation_failed" '"field"[[:space:]]*:[[:space:]]*"page"'

@@ -13,7 +13,7 @@ TEST(SchemaMigrationsTest, LoadsSchemaMigrationsInOrder) {
     const auto migrations = load_migrations(NEXCART_MIGRATIONS_DIR);
 
     ASSERT_TRUE(migrations.has_value()) << migrations.error().message;
-    ASSERT_EQ(migrations->size(), 8U);
+    ASSERT_EQ(migrations->size(), 11U);
     EXPECT_EQ((*migrations)[0].version, "0001_create_roles_table");
     EXPECT_EQ((*migrations)[1].version, "0002_create_users_table");
     EXPECT_EQ((*migrations)[2].version, "0003_create_addresses_table");
@@ -22,13 +22,16 @@ TEST(SchemaMigrationsTest, LoadsSchemaMigrationsInOrder) {
     EXPECT_EQ((*migrations)[5].version, "0006_create_categories_table");
     EXPECT_EQ((*migrations)[6].version, "0007_create_products_table");
     EXPECT_EQ((*migrations)[7].version, "0008_create_product_images_table");
+    EXPECT_EQ((*migrations)[8].version, "0009_create_inventory_items_table");
+    EXPECT_EQ((*migrations)[9].version, "0010_create_inventory_adjustments_table");
+    EXPECT_EQ((*migrations)[10].version, "0011_seed_inventory_items");
 }
 
 TEST(SchemaMigrationsTest, DefinesIdentityCatalogAndCategoryConstraints) {
     const auto migrations = load_migrations(NEXCART_MIGRATIONS_DIR);
 
     ASSERT_TRUE(migrations.has_value()) << migrations.error().message;
-    ASSERT_EQ(migrations->size(), 8U);
+    ASSERT_EQ(migrations->size(), 11U);
 
     const auto role_statements = split_sql_statements((*migrations)[0].sql);
     ASSERT_EQ(role_statements.size(), 1U);
@@ -101,6 +104,39 @@ TEST(SchemaMigrationsTest, DefinesIdentityCatalogAndCategoryConstraints) {
                                                "REFERENCES products (id) ON DELETE CASCADE ON UPDATE CASCADE"),
               std::string::npos);
     EXPECT_NE(product_image_statements[0].find("INDEX idx_product_images_product_id (product_id)"), std::string::npos);
+
+    const auto inventory_item_statements = split_sql_statements((*migrations)[8].sql);
+    ASSERT_EQ(inventory_item_statements.size(), 1U);
+    EXPECT_NE(inventory_item_statements[0].find("CREATE TABLE inventory_items"), std::string::npos);
+    EXPECT_NE(inventory_item_statements[0].find("CONSTRAINT uq_inventory_items_product_id UNIQUE (product_id)"),
+              std::string::npos);
+    EXPECT_NE(inventory_item_statements[0].find("CONSTRAINT fk_inventory_items_product_id FOREIGN KEY (product_id) "
+                                                "REFERENCES products (id) ON DELETE CASCADE ON UPDATE CASCADE"),
+              std::string::npos);
+    EXPECT_NE(inventory_item_statements[0].find("quantity_on_hand INT UNSIGNED NOT NULL DEFAULT 0"), std::string::npos);
+    EXPECT_NE(inventory_item_statements[0].find("quantity_reserved INT UNSIGNED NOT NULL DEFAULT 0"),
+              std::string::npos);
+    EXPECT_NE(inventory_item_statements[0].find("CONSTRAINT chk_inventory_items_reserved_not_exceed_on_hand "
+                                                "CHECK (quantity_reserved <= quantity_on_hand)"),
+              std::string::npos);
+
+    const auto inventory_adjustment_statements = split_sql_statements((*migrations)[9].sql);
+    ASSERT_EQ(inventory_adjustment_statements.size(), 1U);
+    EXPECT_NE(inventory_adjustment_statements[0].find("CREATE TABLE inventory_adjustments"), std::string::npos);
+    EXPECT_NE(inventory_adjustment_statements[0].find("CONSTRAINT fk_inventory_adjustments_product_id FOREIGN KEY "
+                                                      "(product_id) REFERENCES products (id) ON DELETE CASCADE "
+                                                      "ON UPDATE CASCADE"),
+              std::string::npos);
+    EXPECT_NE(inventory_adjustment_statements[0].find("CONSTRAINT chk_inventory_adjustments_delta_non_zero "
+                                                      "CHECK (delta <> 0)"),
+              std::string::npos);
+    EXPECT_NE(inventory_adjustment_statements[0].find("INDEX idx_inventory_adjustments_product_id (product_id)"),
+              std::string::npos);
+
+    const auto inventory_seed_statements = split_sql_statements((*migrations)[10].sql);
+    ASSERT_EQ(inventory_seed_statements.size(), 1U);
+    EXPECT_NE(inventory_seed_statements[0].find("INSERT INTO inventory_items (product_id) SELECT id FROM products"),
+              std::string::npos);
 }
 
 TEST(SchemaMigrationsTest, MigrationFilesContainNoComments) {

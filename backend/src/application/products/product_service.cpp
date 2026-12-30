@@ -270,8 +270,10 @@ bool has_product_change(const UpdateProductInput& input) {
 }
 
 ProductService::ProductService(domain::products::ProductRepository& products, categories::CategoryService& categories,
-                               const authorization::AuthorizationService& authorization)
-    : products_(products), categories_(categories), authorization_(authorization) {}
+                               const authorization::AuthorizationService& authorization,
+                               domain::inventory::InventoryProvisioner* inventory_provisioner)
+    : products_(products), categories_(categories), authorization_(authorization),
+      inventory_provisioner_(inventory_provisioner) {}
 
 domain::products::ProductListResult
 ProductService::list_public_products(const domain::products::ProductListQuery& query) {
@@ -333,7 +335,11 @@ domain::products::Product ProductService::create_product(std::string_view actor_
     if (!details.empty()) {
         throw core::AppError(core::ErrorCode::validation_failed, std::move(details));
     }
-    return products_.create(product);
+    const auto created = products_.create(product);
+    if (inventory_provisioner_ != nullptr) {
+        inventory_provisioner_->provision_for_product(created.id);
+    }
+    return created;
 }
 
 domain::products::Product ProductService::update_product(std::string_view actor_role, std::uint64_t product_id,

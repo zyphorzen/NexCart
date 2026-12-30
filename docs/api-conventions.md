@@ -277,6 +277,28 @@ Creating a product requires `category_id`, `name`, `sku`, and `price`, and accep
 
 Product updates accept any non-empty subset of `category_id`, `name`, `slug`, `sku`, `description`, `price`, `is_active`, and `images`. `description` accepts `null` or whitespace-only text to clear the value, `slug` cannot be cleared, and sending `images` replaces the complete ordered image list (an empty array removes all images). Duplicate slugs or SKUs return `409` with `conflict`. Deleting a product that is still in use returns `409` with `conflict`. Unknown products return `404` with `not_found`, invalid path IDs return `422` with `validation_failed` and the `id` field, and invalid fields return field-level details under `validation_failed`.
 
+### Inventory Endpoints
+
+Administrative inventory endpoints require an admin bearer token with `manage_inventory` permission:
+
+| Method | Path                                                | Authentication | Success       | Purpose                                          |
+| ------ | --------------------------------------------------- | -------------- | ------------- | ------------------------------------------------ |
+| `GET`  | `/api/v1/admin/inventory`                           | Admin bearer   | `200 OK`      | List inventory items with pagination and filters |
+| `GET`  | `/api/v1/admin/inventory/{id}`                      | Admin bearer   | `200 OK`      | Return inventory for a product                   |
+| `PATCH`| `/api/v1/admin/inventory/{id}`                      | Admin bearer   | `200 OK`      | Update a product's low-stock threshold           |
+| `GET`  | `/api/v1/admin/inventory/{id}/adjustments`          | Admin bearer   | `200 OK`      | List stock adjustment history                    |
+| `POST` | `/api/v1/admin/inventory/{id}/adjustments`          | Admin bearer   | `201 Created` | Apply a stock adjustment                         |
+
+Inventory objects contain `id`, `product_id`, `quantity_on_hand`, `quantity_reserved`, `quantity_available`, `low_stock_threshold`, `is_low_stock`, `created_at`, and `updated_at`. `quantity_available` is `quantity_on_hand - quantity_reserved`, and `is_low_stock` is true when `quantity_available` is less than or equal to `low_stock_threshold`. New products start with a zero-quantity inventory record, existing products are seeded by migration, and retrieving a product's inventory ensures its record exists. In inventory paths, `{id}` identifies the product. Unknown products return `404` with `not_found`, and invalid path IDs return `422` with `validation_failed` and the `id` field.
+
+The inventory listing returns inventory objects in `data` and pagination metadata in `meta.pagination` with `page`, `per_page`, `total_items`, and `total_pages`. Supported query parameters are `page` (`1` to `1000000`, default `1`), `per_page` (`1` to `100`, default `20`), `product_id` (positive integer), `low_stock` (`true`, `false`, `1`, or `0`), `sort_by` (`product_id`, `quantity_on_hand`, `quantity_available`, or `updated_at`, default `updated_at`), and `sort_order` (`asc` or `desc`, default `desc`). Invalid query parameters return `422` with `validation_failed` and field-level details.
+
+Updating inventory accepts `low_stock_threshold` as an integer from `0` to `1000000000` and returns the updated inventory object; a request without the field returns `422` with `validation_failed`.
+
+Stock adjustments accept a required `delta` integer between `-1000000000` and `1000000000` excluding `0`, and an optional `reason` string that is trimmed, clears to `null` when missing, `null`, or whitespace-only, and is limited to `255` characters. Adjustments apply inside a row-locked transaction, return `201 Created` with the adjustment object, and reject reductions that would put on-hand stock below reserved stock with `409` and `conflict`. Results exceeding `1000000000` on-hand units return `422` with `validation_failed`. Adjustment objects contain `id`, `product_id`, `delta`, `quantity_before`, `quantity_after`, `reason`, and `created_at`. Adjustment history returns adjustment objects in `data` ordered newest first and pagination metadata in `meta.pagination` with `page` and `per_page` validation matching the inventory listing.
+
+Stock reservations used by purchasing flows execute inside row-locked transactions: reserving decrements available quantity, releasing restores it, and completing a reservation reduces both on-hand and reserved quantities. Insufficient available or reserved stock returns `409` with `conflict`, and requested quantities must be between `1` and `1000000000`.
+
 ## Compatibility
 
 - Error codes and envelope structure are part of the public API contract.

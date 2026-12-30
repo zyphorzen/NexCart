@@ -119,6 +119,24 @@ Relationships and constraints:
 - `products.is_active` is restricted to `0` or `1` and indexed by `idx_products_is_active` for public catalog visibility queries.
 - `product_images.product_id` references `products.id` with `ON DELETE CASCADE` and `ON UPDATE CASCADE`, indexed by `idx_product_images_product_id`. Image ordering uses `sort_order`, and image URLs and optional alt text reject empty or whitespace-only values.
 
+## Inventory Schema
+
+Phase 11 adds the inventory tables in `backend/migrations`:
+
+| Migration                                       | Purpose                                                              |
+| ----------------------------------------------- | -------------------------------------------------------------------- |
+| `0009_create_inventory_items_table.sql`         | Creates `inventory_items` with per-product stock and reserved amounts |
+| `0010_create_inventory_adjustments_table.sql`   | Creates `inventory_adjustments` with adjustment audit history         |
+| `0011_seed_inventory_items.sql`                 | Creates zero-quantity inventory rows for existing products           |
+
+Relationships and constraints:
+
+- `inventory_items.product_id` references `products.id` with `ON DELETE CASCADE` and `ON UPDATE CASCADE`, and is unique through `uq_inventory_items_product_id`. Each product has at most one inventory record, and deleting a product removes its inventory and adjustment history.
+- `quantity_on_hand` and `quantity_reserved` are unsigned integers that reject negative values at the database boundary. `chk_inventory_items_reserved_not_exceed_on_hand` prevents reserved stock from exceeding on-hand stock.
+- `low_stock_threshold` defaults to `0`; an item is considered low stock when available quantity (`quantity_on_hand - quantity_reserved`) is less than or equal to the threshold.
+- `inventory_adjustments.product_id` references `products.id` with `ON DELETE CASCADE` and `ON UPDATE CASCADE`, indexed by `idx_inventory_adjustments_product_id`. Adjustments record the signed `delta`, before and after on-hand quantities, an optional non-empty `reason`, and `created_at`, with `created_at` indexed for history queries.
+- `chk_inventory_adjustments_delta_non_zero` rejects zero-delta adjustment rows. Adjustment writes and stock reservations execute in transactions with `SELECT ... FOR UPDATE` row locks so concurrent purchases cannot reserve more than the available quantity.
+
 ## Migrations
 
 Migration files live in `backend/migrations` and follow the `NNNN_description.sql` naming convention. The project-level rules are documented in `backend/migrations/README.md`. The `nexcart_migrate` executable applies pending migrations and tracks them in the `schema_migrations` table.

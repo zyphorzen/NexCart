@@ -14,6 +14,7 @@
 #include "nexcart/application/products/product_service.h"
 #include "nexcart/core/error.h"
 #include "nexcart/domain/categories/category_repository.h"
+#include "nexcart/domain/inventory/inventory_provisioner.h"
 
 namespace {
 
@@ -29,6 +30,7 @@ using nexcart::domain::categories::Category;
 using nexcart::domain::categories::CategoryListQuery;
 using nexcart::domain::categories::CategoryListResult;
 using nexcart::domain::categories::CategoryRepository;
+using nexcart::domain::inventory::InventoryProvisioner;
 using nexcart::domain::products::Product;
 using nexcart::domain::products::ProductImage;
 using nexcart::domain::products::ProductListQuery;
@@ -312,6 +314,15 @@ struct ProductServiceFixture {
     CategoryService category_service{categories, authorization};
     FakeProductRepository products;
     ProductService service{products, category_service, authorization};
+};
+
+class FakeInventoryProvisioner final : public InventoryProvisioner {
+public:
+    void provision_for_product(std::uint64_t product_id) override {
+        product_ids.push_back(product_id);
+    }
+
+    std::vector<std::uint64_t> product_ids;
 };
 
 }
@@ -708,6 +719,16 @@ TEST(ProductServiceTest, PublicListValidatesQueryParameters) {
         EXPECT_EQ(error.details()[2].field, "category_id");
         EXPECT_EQ(error.details()[3].field, "min_price");
     }
+}
+
+TEST(ProductServiceTest, CreateProductProvisionsInventoryWhenConfigured) {
+    ProductServiceFixture fixture;
+    FakeInventoryProvisioner provisioner;
+    ProductService service{fixture.products, fixture.category_service, fixture.authorization, &provisioner};
+
+    const auto created = service.create_product("admin", valid_create_product_input());
+    ASSERT_EQ(provisioner.product_ids.size(), 1U);
+    EXPECT_EQ(provisioner.product_ids[0], created.id);
 }
 
 TEST(ProductServiceTest, PropagatesDuplicateSlugAndSkuConflicts) {

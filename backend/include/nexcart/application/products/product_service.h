@@ -9,6 +9,7 @@
 #include "nexcart/application/authorization/authorization_service.h"
 #include "nexcart/application/categories/category_service.h"
 #include "nexcart/core/error.h"
+#include "nexcart/domain/inventory/inventory_provisioner.h"
 #include "nexcart/domain/products/product.h"
 #include "nexcart/domain/products/product_query.h"
 #include "nexcart/domain/products/product_repository.h"
@@ -46,7 +47,8 @@ struct UpdateProductInput {
 class ProductService {
 public:
     ProductService(domain::products::ProductRepository& products, categories::CategoryService& categories,
-                   const authorization::AuthorizationService& authorization);
+                   const authorization::AuthorizationService& authorization,
+                   domain::inventory::InventoryProvisioner* inventory_provisioner = nullptr);
 
     [[nodiscard]] domain::products::ProductListResult
     list_public_products(const domain::products::ProductListQuery& query);
@@ -69,6 +71,7 @@ private:
     domain::products::ProductRepository& products_;
     categories::CategoryService& categories_;
     const authorization::AuthorizationService& authorization_;
+    domain::inventory::InventoryProvisioner* inventory_provisioner_;
 };
 
 }
