@@ -4,7 +4,7 @@ NexCart is an omnichannel e-commerce platform for discovering, purchasing, and m
 
 ## Current Status
 
-Phase 09 — Product Categories is complete. The backend stores hierarchical product categories in MySQL with unique names and slugs, parent references, active flags, and integrity constraints. Public category browsing exposes active categories under `/api/v1/categories`, while administrators manage the full category hierarchy under `/api/v1/admin/categories` with creation, updates, deletion guards, slug normalization, cycle prevention, search, filtering, sorting, and pagination. Category behavior is covered by unit tests and HTTP smoke tests, building on the identity schema, JWT authentication, and role-based authorization from earlier phases.
+Phase 10 — Product Catalog is complete. Products are stored in MySQL with category references, unique slugs and SKUs, fixed-precision prices, active flags, and ordered product images. Public catalog browsing exposes active products under `/api/v1/products` with search, category and price filtering, sorting, and pagination, while administrators manage the full catalog under `/api/v1/admin/products` including image replacement. Catalog behavior is covered by unit tests and HTTP smoke tests, building on the identity, authorization, user, and category foundations from earlier phases.
 
 ## Platform Components
 
@@ -47,6 +47,8 @@ Phase 09 — Product Categories is complete. The backend stores hierarchical pro
 │   │   ├── 0004_seed_roles.sql
 │   │   ├── 0005_create_refresh_tokens_table.sql
 │   │   ├── 0006_create_categories_table.sql
+│   │   ├── 0007_create_products_table.sql
+│   │   ├── 0008_create_product_images_table.sql
 │   │   └── README.md
 │   ├── src/
 │   │   ├── application/
@@ -152,7 +154,7 @@ Authentication settings are validated at startup as well:
 | `NEXCART_JWT_ACCESS_TTL_SECONDS`    | `900`     | Integer from `60` to `86400`                                      |
 | `NEXCART_REFRESH_TOKEN_TTL_SECONDS` | `2592000` | Integer from `300` to `31536000`                                  |
 
-Empty optional values are treated as unset and use defaults. `GET /api/v1/health` reports database connectivity. Authentication routes live under `/api/v1/auth`, authorization routes under `/api/v1/admin/access` and `/api/v1/customer/access`, customer profile and address routes under `/api/v1/users/me`, administrative user management routes under `/api/v1/admin/users`, public category browsing under `/api/v1/categories`, and administrative category management under `/api/v1/admin/categories`, as documented in [API Conventions](docs/api-conventions.md); unmatched requests receive the standard JSON `not_found` error envelope.
+Empty optional values are treated as unset and use defaults. `GET /api/v1/health` reports database connectivity. Authentication routes live under `/api/v1/auth`, authorization routes under `/api/v1/admin/access` and `/api/v1/customer/access`, customer profile and address routes under `/api/v1/users/me`, administrative user management routes under `/api/v1/admin/users`, public category browsing under `/api/v1/categories`, administrative category management under `/api/v1/admin/categories`, public product catalog browsing under `/api/v1/products`, and administrative product management under `/api/v1/admin/products`, as documented in [API Conventions](docs/api-conventions.md); unmatched requests receive the standard JSON `not_found` error envelope.
 
 ### Database and Migrations
 

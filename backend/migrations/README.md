@@ -29,6 +29,8 @@ Sequence numbers must be unique. Migrations are ordered by numeric sequence, not
 | `0004_seed_roles.sql`          | Inserts the initial `customer` and `admin` roles               |
 | `0005_create_refresh_tokens_table.sql` | Creates the `refresh_tokens` table for hashed refresh tokens |
 | `0006_create_categories_table.sql` | Creates the `categories` hierarchy table                   |
+| `0007_create_products_table.sql` | Creates the `products` catalog table                       |
+| `0008_create_product_images_table.sql` | Creates the `product_images` table owned by products   |
 
 ## Applying Migrations
 

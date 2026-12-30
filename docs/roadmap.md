@@ -61,4 +61,5 @@ Execution rules:
 | 07       | Complete |
 | 08       | Complete |
 | 09       | Complete |
-| 10 to 32 | Planned  |
+| 10       | Complete |
+| 11 to 32 | Planned  |

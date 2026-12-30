@@ -250,6 +250,33 @@ Creating a category requires `name` and accepts optional `slug`, `description`, 
 
 Category updates accept any non-empty subset of `name`, `slug`, `description`, `parent_id`, and `is_active`. `description` and `parent_id` accept `null` or whitespace-only text to clear the value, while `slug` cannot be cleared. Parents cannot reference the category itself or create a hierarchy cycle, which returns `422` with `validation_failed` and the `parent_id` field. Duplicate names or slugs return `409` with `conflict`. Deleting a category that has children or is still in use returns `409` with `conflict`. Unknown categories return `404` with `not_found`, and invalid path IDs return `422` with `validation_failed` and the `id` field.
 
+### Product Endpoints
+
+Public product catalog browsing requires no authentication:
+
+| Method | Path                    | Authentication | Success  | Purpose                                  |
+| ------ | ----------------------- | -------------- | -------- | ---------------------------------------- |
+| `GET`  | `/api/v1/products`      | Public         | `200 OK` | List active products with pagination     |
+| `GET`  | `/api/v1/products/{id}` | Public         | `200 OK` | Return an active product with its images |
+
+Product objects contain `id`, `category_id`, `name`, `slug`, `sku`, `description`, `price`, `is_active`, `images`, `created_at`, and `updated_at`. `description` is nullable, and `price` is exchanged as a decimal string with two fractional digits. Image objects contain `id`, `url`, `alt_text`, `sort_order`, `created_at`, and `updated_at`; `alt_text` is nullable and images are ordered by `sort_order` then `id`. Public listings and lookups expose only active products, and inactive or missing products return `404` with `not_found`.
+
+Administrative product endpoints require an admin bearer token with `manage_products` permission:
+
+| Method   | Path                          | Authentication | Success          | Purpose                                      |
+| -------- | ----------------------------- | -------------- | ---------------- | -------------------------------------------- |
+| `GET`    | `/api/v1/admin/products`      | Admin bearer   | `200 OK`         | List products with pagination and filters    |
+| `POST`   | `/api/v1/admin/products`      | Admin bearer   | `201 Created`    | Create a product with optional images        |
+| `GET`    | `/api/v1/admin/products/{id}` | Admin bearer   | `200 OK`         | Return a product                             |
+| `PATCH`  | `/api/v1/admin/products/{id}` | Admin bearer   | `200 OK`         | Update a product and optionally its images   |
+| `DELETE` | `/api/v1/admin/products/{id}` | Admin bearer   | `204 No Content` | Delete a product                             |
+
+Both product listings return product objects in `data` and pagination metadata in `meta.pagination` with `page`, `per_page`, `total_items`, and `total_pages`. Supported query parameters are `page` (`1` to `1000000`, default `1`), `per_page` (`1` to `100`, default `20`), `search` (case-insensitive name, slug, SKU, or description match, at most `100` characters), `category_id` (positive integer), `min_price`, `max_price` (decimal amounts with at most two fractional digits), `sort_by` (`name`, `price`, `created_at`, or `updated_at`, default `created_at`), and `sort_order` (`asc` or `desc`, default `desc`). The administrative listing additionally supports `is_active` (`true`, `false`, `1`, or `0`). `max_price` must be greater than or equal to `min_price`, and invalid query parameters return `422` with `validation_failed` and field-level details.
+
+Creating a product requires `category_id`, `name`, `sku`, and `price`, and accepts optional `slug`, `description`, `is_active`, and `images`. Names are trimmed and limited to `150` characters. Slugs follow category slug normalization, are limited to `180` characters, and are generated from the name when omitted. SKUs are trimmed, uppercased, limited to `64` characters, and accept letters, numbers, hyphens, underscores, and periods. Descriptions are trimmed, cleared by `null` or whitespace-only text, and limited to `5000` characters. `price` accepts a decimal string or JSON number from `0` to `9999999999.99` with at most two fractional digits and is returned as a two-decimal string. `is_active` defaults to `true`, and `category_id` must reference an existing category. `images` accepts up to `20` objects with a required `url` (up to `500` characters without whitespace), optional `alt_text` (up to `255` characters), and optional `sort_order` (`0` to `10000`, defaulting to array position).
+
+Product updates accept any non-empty subset of `category_id`, `name`, `slug`, `sku`, `description`, `price`, `is_active`, and `images`. `description` accepts `null` or whitespace-only text to clear the value, `slug` cannot be cleared, and sending `images` replaces the complete ordered image list (an empty array removes all images). Duplicate slugs or SKUs return `409` with `conflict`. Deleting a product that is still in use returns `409` with `conflict`. Unknown products return `404` with `not_found`, invalid path IDs return `422` with `validation_failed` and the `id` field, and invalid fields return field-level details under `validation_failed`.
+
 ## Compatibility
 
 - Error codes and envelope structure are part of the public API contract.

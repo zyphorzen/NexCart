@@ -530,3 +530,11 @@ TEST(CategoryServiceTest, PropagatesDuplicateNameAndSlugConflicts) {
         EXPECT_EQ(error.code(), ErrorCode::conflict);
     }
 }
+
+TEST(CategoryServiceTest, ReportsCategoryExistenceForCatalogCoordination) {
+    CategoryServiceFixture fixture;
+    fixture.categories.categories.push_back(make_category(1, std::nullopt, "Electronics", "electronics"));
+
+    EXPECT_TRUE(fixture.service.category_exists(1));
+    EXPECT_FALSE(fixture.service.category_exists(404));
+}

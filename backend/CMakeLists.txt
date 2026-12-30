@@ -25,6 +25,7 @@ add_library(nexcart_core STATIC
     src/application/auth/auth_service.cpp
     src/application/authorization/authorization_service.cpp
     src/application/categories/category_service.cpp
+    src/application/products/product_service.cpp
     src/application/users/user_service.cpp
     src/config/config_loader.cpp
     src/core/error.cpp
@@ -33,8 +34,10 @@ add_library(nexcart_core STATIC
     src/domain/authorization/permission_policy.cpp
     src/domain/authorization/role.cpp
     src/domain/categories/category_query.cpp
+    src/domain/products/product_query.cpp
     src/domain/users/user_query.cpp
     src/http/admin_category_controller.cpp
+    src/http/admin_product_controller.cpp
     src/http/admin_user_controller.cpp
     src/http/api_response.cpp
     src/http/auth_context.cpp
@@ -47,11 +50,14 @@ add_library(nexcart_core STATIC
     src/http/error_handler.cpp
     src/http/health_controller.cpp
     src/http/payload_helpers.cpp
+    src/http/product_controller.cpp
+    src/http/product_payload.cpp
     src/http/user_controller.cpp
     src/infrastructure/database/migration_runner.cpp
     src/infrastructure/database/mysql_connection.cpp
     src/infrastructure/mysql/mysql_address_repository.cpp
     src/infrastructure/mysql/mysql_category_repository.cpp
+    src/infrastructure/mysql/mysql_product_repository.cpp
     src/infrastructure/mysql/mysql_refresh_token_repository.cpp
     src/infrastructure/mysql/mysql_user_repository.cpp
     src/infrastructure/security/argon2_password_hasher.cpp
@@ -87,6 +93,9 @@ if(BUILD_TESTING)
         tests/unit/migration_runner_test.cpp
         tests/unit/mysql_connection_test.cpp
         tests/unit/password_hasher_test.cpp
+        tests/unit/product_payload_test.cpp
+        tests/unit/product_query_test.cpp
+        tests/unit/product_service_test.cpp
         tests/unit/schema_migrations_test.cpp
         tests/unit/user_query_test.cpp
         tests/unit/user_service_test.cpp

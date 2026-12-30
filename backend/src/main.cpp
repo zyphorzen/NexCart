@@ -9,9 +9,11 @@
 #include "nexcart/application/auth/auth_service.h"
 #include "nexcart/application/authorization/authorization_service.h"
 #include "nexcart/application/categories/category_service.h"
+#include "nexcart/application/products/product_service.h"
 #include "nexcart/application/users/user_service.h"
 #include "nexcart/config/config_loader.h"
 #include "nexcart/http/admin_category_controller.h"
+#include "nexcart/http/admin_product_controller.h"
 #include "nexcart/http/admin_user_controller.h"
 #include "nexcart/http/auth_controller.h"
 #include "nexcart/http/auth_middleware.h"
@@ -20,10 +22,12 @@
 #include "nexcart/http/category_controller.h"
 #include "nexcart/http/error_handler.h"
 #include "nexcart/http/health_controller.h"
+#include "nexcart/http/product_controller.h"
 #include "nexcart/http/user_controller.h"
 #include "nexcart/infrastructure/database/mysql_connection.h"
 #include "nexcart/infrastructure/mysql/mysql_address_repository.h"
 #include "nexcart/infrastructure/mysql/mysql_category_repository.h"
+#include "nexcart/infrastructure/mysql/mysql_product_repository.h"
 #include "nexcart/infrastructure/mysql/mysql_refresh_token_repository.h"
 #include "nexcart/infrastructure/mysql/mysql_user_repository.h"
 #include "nexcart/infrastructure/security/argon2_password_hasher.h"
@@ -50,6 +54,7 @@ int main() {
     auto address_repository = std::make_shared<nexcart::infrastructure::mysql::MysqlAddressRepository>(client_provider);
     auto category_repository =
         std::make_shared<nexcart::infrastructure::mysql::MysqlCategoryRepository>(client_provider);
+    auto product_repository = std::make_shared<nexcart::infrastructure::mysql::MysqlProductRepository>(client_provider);
     auto refresh_token_repository =
         std::make_shared<nexcart::infrastructure::mysql::MysqlRefreshTokenRepository>(client_provider);
     auto password_hasher = std::make_shared<nexcart::infrastructure::security::Argon2PasswordHasher>();
@@ -63,6 +68,8 @@ int main() {
         *user_repository, *address_repository, *authorization_service);
     auto category_service = std::make_shared<nexcart::application::categories::CategoryService>(*category_repository,
                                                                                                 *authorization_service);
+    auto product_service = std::make_shared<nexcart::application::products::ProductService>(
+        *product_repository, *category_service, *authorization_service);
 
     app.registerMiddleware(std::make_shared<nexcart::http::AuthMiddleware>(token_service));
     app.registerMiddleware(std::make_shared<nexcart::http::AdminAuthorizationMiddleware>(authorization_service));
@@ -71,8 +78,10 @@ int main() {
     app.registerController(std::make_shared<nexcart::http::AuthController>(auth_service));
     app.registerController(std::make_shared<nexcart::http::AuthorizationController>(authorization_service));
     app.registerController(std::make_shared<nexcart::http::CategoryController>(category_service));
+    app.registerController(std::make_shared<nexcart::http::ProductController>(product_service));
     app.registerController(std::make_shared<nexcart::http::UserController>(user_service));
     app.registerController(std::make_shared<nexcart::http::AdminCategoryController>(category_service));
+    app.registerController(std::make_shared<nexcart::http::AdminProductController>(product_service));
     app.registerController(std::make_shared<nexcart::http::AdminUserController>(user_service));
 
     LOG_INFO << "Configured MySQL database " << database.name << " at " << database.host << ':' << database.port;

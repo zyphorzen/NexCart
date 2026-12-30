@@ -48,6 +48,8 @@ public:
                                                                const UpdateCategoryInput& input);
     void delete_category(std::string_view actor_role, std::uint64_t category_id);
 
+    [[nodiscard]] bool category_exists(std::uint64_t category_id);
+
 private:
     [[nodiscard]] domain::categories::CategoryListResult
     list_categories_for_query(const domain::categories::CategoryListQuery& query);

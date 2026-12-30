@@ -224,6 +224,10 @@ void CategoryService::delete_category(std::string_view actor_role, std::uint64_t
     }
 }
 
+bool CategoryService::category_exists(std::uint64_t category_id) {
+    return categories_.find_by_id(category_id).has_value();
+}
+
 domain::categories::CategoryListResult
 CategoryService::list_categories_for_query(const domain::categories::CategoryListQuery& query) {
     std::vector<core::ErrorDetail> details;

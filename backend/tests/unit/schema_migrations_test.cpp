@@ -13,20 +13,22 @@ TEST(SchemaMigrationsTest, LoadsSchemaMigrationsInOrder) {
     const auto migrations = load_migrations(NEXCART_MIGRATIONS_DIR);
 
     ASSERT_TRUE(migrations.has_value()) << migrations.error().message;
-    ASSERT_EQ(migrations->size(), 6U);
+    ASSERT_EQ(migrations->size(), 8U);
     EXPECT_EQ((*migrations)[0].version, "0001_create_roles_table");
     EXPECT_EQ((*migrations)[1].version, "0002_create_users_table");
     EXPECT_EQ((*migrations)[2].version, "0003_create_addresses_table");
     EXPECT_EQ((*migrations)[3].version, "0004_seed_roles");
     EXPECT_EQ((*migrations)[4].version, "0005_create_refresh_tokens_table");
     EXPECT_EQ((*migrations)[5].version, "0006_create_categories_table");
+    EXPECT_EQ((*migrations)[6].version, "0007_create_products_table");
+    EXPECT_EQ((*migrations)[7].version, "0008_create_product_images_table");
 }
 
-TEST(SchemaMigrationsTest, DefinesIdentityAndCategoryConstraints) {
+TEST(SchemaMigrationsTest, DefinesIdentityCatalogAndCategoryConstraints) {
     const auto migrations = load_migrations(NEXCART_MIGRATIONS_DIR);
 
     ASSERT_TRUE(migrations.has_value()) << migrations.error().message;
-    ASSERT_EQ(migrations->size(), 6U);
+    ASSERT_EQ(migrations->size(), 8U);
 
     const auto role_statements = split_sql_statements((*migrations)[0].sql);
     ASSERT_EQ(role_statements.size(), 1U);
@@ -78,6 +80,27 @@ TEST(SchemaMigrationsTest, DefinesIdentityAndCategoryConstraints) {
               std::string::npos);
     EXPECT_NE(category_statements[0].find("INDEX idx_categories_parent_id (parent_id)"), std::string::npos);
     EXPECT_NE(category_statements[0].find("INDEX idx_categories_is_active (is_active)"), std::string::npos);
+
+    const auto product_statements = split_sql_statements((*migrations)[6].sql);
+    ASSERT_EQ(product_statements.size(), 1U);
+    EXPECT_NE(product_statements[0].find("CREATE TABLE products"), std::string::npos);
+    EXPECT_NE(product_statements[0].find("CONSTRAINT uq_products_slug UNIQUE (slug)"), std::string::npos);
+    EXPECT_NE(product_statements[0].find("CONSTRAINT uq_products_sku UNIQUE (sku)"), std::string::npos);
+    EXPECT_NE(product_statements[0].find("CONSTRAINT fk_products_category_id FOREIGN KEY (category_id) REFERENCES "
+                                         "categories (id) ON DELETE RESTRICT ON UPDATE CASCADE"),
+              std::string::npos);
+    EXPECT_NE(product_statements[0].find("price DECIMAL(12, 2) NOT NULL"), std::string::npos);
+    EXPECT_NE(product_statements[0].find("CONSTRAINT chk_products_price_non_negative CHECK (price >= 0)"),
+              std::string::npos);
+    EXPECT_NE(product_statements[0].find("INDEX idx_products_category_id (category_id)"), std::string::npos);
+
+    const auto product_image_statements = split_sql_statements((*migrations)[7].sql);
+    ASSERT_EQ(product_image_statements.size(), 1U);
+    EXPECT_NE(product_image_statements[0].find("CREATE TABLE product_images"), std::string::npos);
+    EXPECT_NE(product_image_statements[0].find("CONSTRAINT fk_product_images_product_id FOREIGN KEY (product_id) "
+                                               "REFERENCES products (id) ON DELETE CASCADE ON UPDATE CASCADE"),
+              std::string::npos);
+    EXPECT_NE(product_image_statements[0].find("INDEX idx_product_images_product_id (product_id)"), std::string::npos);
 }
 
 TEST(SchemaMigrationsTest, MigrationFilesContainNoComments) {

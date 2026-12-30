@@ -102,6 +102,23 @@ Relationships and constraints:
 - `is_active` is restricted to `0` or `1` and indexed by `idx_categories_is_active` for public visibility queries.
 - A check constraint prevents a category from referencing itself as its parent, and the application validates parent existence and rejects hierarchy cycles on every create and update.
 
+## Product Catalog Schema
+
+Phase 10 adds the product catalog tables in `backend/migrations`:
+
+| Migration                               | Purpose                                                                 |
+| --------------------------------------- | ----------------------------------------------------------------------- |
+| `0007_create_products_table.sql`        | Creates `products` with category reference, unique slug and SKU, and price |
+| `0008_create_product_images_table.sql`  | Creates `product_images` with ordered image records owned by products   |
+
+Relationships and constraints:
+
+- `products.category_id` references `categories.id` with `ON DELETE RESTRICT` and `ON UPDATE CASCADE`, indexed by `idx_products_category_id`. Categories still referenced by products cannot be deleted.
+- `products.slug` and `products.sku` are unique under the `utf8mb4_0900_ai_ci` collation. Required text fields reject empty or whitespace-only values.
+- `products.price` uses `DECIMAL(12,2)` with a non-negative check constraint, storing monetary amounts without floating-point rounding.
+- `products.is_active` is restricted to `0` or `1` and indexed by `idx_products_is_active` for public catalog visibility queries.
+- `product_images.product_id` references `products.id` with `ON DELETE CASCADE` and `ON UPDATE CASCADE`, indexed by `idx_product_images_product_id`. Image ordering uses `sort_order`, and image URLs and optional alt text reject empty or whitespace-only values.
+
 ## Migrations
 
 Migration files live in `backend/migrations` and follow the `NNNN_description.sql` naming convention. The project-level rules are documented in `backend/migrations/README.md`. The `nexcart_migrate` executable applies pending migrations and tracks them in the `schema_migrations` table.
