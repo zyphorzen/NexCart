@@ -37,8 +37,9 @@ Code expectations:
 - Validate inputs at the HTTP boundary and enforce invariants in the domain and application layers.
 - Handle errors explicitly. Do not swallow failures or return ambiguous success values.
 - Mark overrides and useful compile-time checks, and enable strict compiler warnings for project targets.
+- Format C++ sources with `clang-format` using the repository `.clang-format`. Modified C++ files must pass `clang-format --dry-run --Werror`.
 
-Formatting, linting, and static analysis tooling are configured in the phase that introduces the corresponding component and must pass before commits in that component.
+Compiler warnings are treated as errors by default for backend targets. Linting and static analysis tooling are configured in the phase that introduces the corresponding component and must pass before commits in that component.
 
 ## Database Conventions
 

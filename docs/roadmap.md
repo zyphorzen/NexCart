@@ -53,4 +53,5 @@ Execution rules:
 | Phase    | Status   |
 | -------- | -------- |
 | 01       | Complete |
-| 02 to 32 | Planned  |
+| 02       | Complete |
+| 03 to 32 | Planned  |

@@ -4,7 +4,7 @@ NexCart is an omnichannel e-commerce platform for discovering, purchasing, and m
 
 ## Current Status
 
-Phase 01 — Repository Foundation is complete. The repository contains the project documentation, development conventions, and top-level directory structure. Application implementation begins with the backend foundation in Phase 02.
+Phase 02 — C++ Backend Foundation is complete. The repository includes a CMake-based C++23 build, Drogon integration, a backend entry point with validated listener port configuration, strict compiler warning settings, and an automated startup smoke test. Architecture, database, authentication, and API capabilities begin in Phase 03 and later phases.
 
 ## Platform Components
 
@@ -22,11 +22,15 @@ Phase 01 — Repository Foundation is complete. The repository contains the proj
 
 ```text
 .
+├── .clang-format
 ├── .editorconfig
 ├── .gitattributes
 ├── .gitignore
+├── CMakeLists.txt
+├── Makefile
 ├── README.md
 ├── backend/
+│   ├── CMakeLists.txt
 │   ├── config/
 │   ├── include/nexcart/
 │   ├── migrations/
@@ -68,4 +72,36 @@ Core rules:
 
 ## Getting Started
 
-Prerequisites and local setup commands are introduced as the corresponding components are implemented. The backend toolchain is configured in Phase 02, database infrastructure in Phase 04, frontend tooling in Phase 15 and Phase 20, and containerized local orchestration in Phase 30.
+### Backend Prerequisites
+
+- CMake 3.25 or newer.
+- A C++23-capable compiler supported by CMake, such as GCC 13 or newer or Clang 17 or newer.
+- Drogon 1.9 or newer with its development dependencies discoverable by CMake.
+- `curl` for the backend startup smoke test.
+
+### Build and Test the Backend
+
+```bash
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug
+cmake --build build
+ctest --test-dir build --output-on-failure
+```
+
+Equivalent Makefile shortcuts are available:
+
+```bash
+make build
+make test
+```
+
+Compiler warnings are treated as errors by default. Pass `-DNEXCART_WARNINGS_AS_ERRORS=OFF` to CMake to disable this behavior for a local build.
+
+### Run the Backend
+
+```bash
+NEXCART_PORT=8080 ./build/bin/nexcart_backend
+```
+
+Alternatively, run `make run PORT=8080`. `NEXCART_PORT` defaults to `8080` and accepts integers from `1` to `65535`. The backend foundation starts the Drogon HTTP listener with no application routes yet; database infrastructure, API architecture, and endpoints are introduced in subsequent phases.
+
+MySQL 8 infrastructure is introduced in Phase 04, frontend tooling in Phase 15 and Phase 20, and containerized orchestration in Phase 30.
