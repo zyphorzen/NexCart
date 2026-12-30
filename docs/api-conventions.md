@@ -119,6 +119,24 @@ Every error response uses the same envelope:
 - Structurally valid requests that fail field or domain validation return `422` with `validation_failed` and field-level `details` where applicable.
 - Application and domain layers enforce invariants independently of transport validation.
 
+## Health Check
+
+`GET /api/v1/health` verifies database connectivity by executing a lightweight query against MySQL.
+
+Successful response (`200 OK`):
+
+```json
+{
+  "success": true,
+  "data": {
+    "status": "ok",
+    "database": "up"
+  }
+}
+```
+
+When the database check fails or times out, the endpoint returns `503` with the standard error envelope and the `service_unavailable` code. The database client error is logged server-side and is not exposed to the caller.
+
 ## Authentication and Authorization Responses
 
 - Protected endpoints require `Authorization: Bearer <access_token>`.

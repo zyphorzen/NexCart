@@ -1,4 +1,5 @@
 find_package(Drogon REQUIRED)
+find_package(OpenSSL REQUIRED)
 
 function(nexcart_configure_target target)
     target_compile_features(${target} PRIVATE cxx_std_23)
@@ -23,15 +24,22 @@ add_library(nexcart_core STATIC
     src/core/error.cpp
     src/http/api_response.cpp
     src/http/error_handler.cpp
+    src/http/health_controller.cpp
+    src/infrastructure/database/migration_runner.cpp
+    src/infrastructure/database/mysql_connection.cpp
 )
 target_include_directories(nexcart_core PUBLIC include)
 target_compile_features(nexcart_core PUBLIC cxx_std_23)
-target_link_libraries(nexcart_core PUBLIC Drogon::Drogon)
+target_link_libraries(nexcart_core PUBLIC Drogon::Drogon PRIVATE OpenSSL::Crypto)
 nexcart_configure_target(nexcart_core)
 
 add_executable(nexcart_backend src/main.cpp)
 target_link_libraries(nexcart_backend PRIVATE nexcart_core)
 nexcart_configure_target(nexcart_backend)
+
+add_executable(nexcart_migrate src/migrate_main.cpp)
+target_link_libraries(nexcart_migrate PRIVATE nexcart_core)
+nexcart_configure_target(nexcart_migrate)
 
 if(BUILD_TESTING)
     find_package(GTest REQUIRED)
@@ -39,6 +47,8 @@ if(BUILD_TESTING)
     add_executable(nexcart_unit_tests
         tests/unit/api_response_test.cpp
         tests/unit/config_loader_test.cpp
+        tests/unit/migration_runner_test.cpp
+        tests/unit/mysql_connection_test.cpp
     )
     target_link_libraries(nexcart_unit_tests PRIVATE nexcart_core GTest::gtest_main)
     nexcart_configure_target(nexcart_unit_tests)

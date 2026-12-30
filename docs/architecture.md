@@ -106,7 +106,7 @@ Modules coordinate through explicit application service interfaces instead of in
 
 ## Data Architecture
 
-MySQL 8 is the transactional system of record. The schema is normalized, uses primary keys, foreign keys, unique constraints, check constraints where appropriate, and indexes aligned with query patterns. Schema changes are applied through ordered, reproducible migrations.
+MySQL 8 is the transactional system of record. The schema is normalized, uses primary keys, foreign keys, unique constraints, check constraints where appropriate, and indexes aligned with query patterns. The backend connects through a typed `DatabaseConfig` and a Drogon ORM connection pool using `utf8mb4`. Schema changes are applied through ordered, immutable migrations tracked by the `nexcart_migrate` runner in a `schema_migrations` table with SHA-256 checksums. Database connectivity is exposed through the `GET /api/v1/health` endpoint. Detailed configuration, health, and migration rules are documented in [Database Infrastructure](database.md).
 
 Key data rules:
 

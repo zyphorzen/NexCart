@@ -4,7 +4,7 @@ NexCart is an omnichannel e-commerce platform for discovering, purchasing, and m
 
 ## Current Status
 
-Phase 03 — Backend Architecture is complete. The backend now has documented layer and module boundaries, typed environment configuration with startup validation, a shared error model mapped to HTTP statuses, consistent success and error API envelopes, and centralized Drogon error and exception handlers. GoogleTest unit tests and smoke tests cover configuration, response construction, startup, and framework error handling. Database infrastructure begins in Phase 04.
+Phase 04 — Database Foundation is complete. The backend now connects to MySQL 8 through a typed, validated database configuration and Drogon ORM connection pool, exposes a database-backed `GET /api/v1/health` endpoint, and includes a forward-only `nexcart_migrate` runner with checksum verification and SQL statement splitting. Database connectivity, migrations, and health behavior have been verified against MySQL 8.4. Domain schemas begin in Phase 05.
 
 ## Platform Components
 
@@ -24,6 +24,7 @@ Phase 03 — Backend Architecture is complete. The backend now has documented la
 .
 ├── .clang-format
 ├── .editorconfig
+├── .env.example
 ├── .gitattributes
 ├── .gitignore
 ├── CMakeLists.txt
@@ -40,6 +41,7 @@ Phase 03 — Backend Architecture is complete. The backend now has documented la
 │   │   ├── http/
 │   │   └── infrastructure/
 │   ├── migrations/
+│   │   └── README.md
 │   ├── src/
 │   │   ├── application/
 │   │   ├── config/
@@ -53,6 +55,7 @@ Phase 03 — Backend Architecture is complete. The backend now has documented la
 ├── docs/
 │   ├── api-conventions.md
 │   ├── architecture.md
+│   ├── database.md
 │   ├── development-conventions.md
 │   └── roadmap.md
 ├── frontend/
@@ -71,6 +74,7 @@ The `backend` directory holds the C++ API, its tests, configuration templates, a
 
 - [Architecture](docs/architecture.md) describes system boundaries, backend layers, module boundaries, data ownership, and deployment topology.
 - [API Conventions](docs/api-conventions.md) defines response envelopes, error codes, HTTP status mappings, and error-handling rules.
+- [Database Infrastructure](docs/database.md) documents MySQL configuration, health checks, and the migration runner.
 - [Development Conventions](docs/development-conventions.md) defines coding standards, the no-comment policy, Git workflow, validation gates, and testing expectations.
 - [Roadmap](docs/roadmap.md) lists every delivery phase, its scope, and its commit message.
 
@@ -94,6 +98,8 @@ Core rules:
 - A C++23-capable compiler supported by CMake, such as GCC 13 or newer or Clang 17 or newer.
 - Drogon 1.9 or newer with its development dependencies discoverable by CMake.
 - GoogleTest with CMake package configuration for backend unit tests.
+- OpenSSL development libraries.
+- A running MySQL 8 server for database-backed runs and migrations.
 - `curl` for the backend startup and error-envelope smoke tests.
 
 ### Build and Test the Backend
@@ -116,10 +122,13 @@ Compiler warnings are treated as errors by default. Pass `-DNEXCART_WARNINGS_AS_
 ### Run the Backend
 
 ```bash
-NEXCART_HOST=0.0.0.0 NEXCART_PORT=8080 NEXCART_THREADS=0 ./build/bin/nexcart_backend
+NEXCART_HOST=0.0.0.0 NEXCART_PORT=8080 NEXCART_THREADS=0 \
+NEXCART_DB_HOST=127.0.0.1 NEXCART_DB_PORT=3306 NEXCART_DB_NAME=nexcart \
+NEXCART_DB_USER=nexcart NEXCART_DB_PASSWORD=replace-with-database-password \
+./build/bin/nexcart_backend
 ```
 
-Alternatively, run `make run PORT=8080`. Configuration is loaded from the environment at startup and invalid values stop the process before it binds a socket.
+Alternatively, export the variables (see `.env.example`) and run `make run PORT=8080`. Configuration is loaded from the environment at startup and invalid values stop the process before it binds a socket. Database variables are documented in [Database Infrastructure](docs/database.md).
 
 | Variable          | Default   | Valid Values                                                       |
 | ----------------- | --------- | ------------------------------------------------------------------ |
@@ -127,6 +136,22 @@ Alternatively, run `make run PORT=8080`. Configuration is loaded from the enviro
 | `NEXCART_PORT`    | `8080`    | Integer from `1` to `65535`                                        |
 | `NEXCART_THREADS` | `0`       | Integer from `0` to `1024`; `0` lets Drogon use the CPU core count |
 
-Empty values are treated as unset and use defaults. Application routes are introduced in subsequent phases; until then, unmatched requests receive the standard JSON `not_found` error envelope documented in [API Conventions](docs/api-conventions.md).
+Empty optional values are treated as unset and use defaults. `GET /api/v1/health` reports database connectivity. Application routes are introduced in subsequent phases; until then, unmatched requests receive the standard JSON `not_found` error envelope documented in [API Conventions](docs/api-conventions.md).
 
-MySQL 8 infrastructure is introduced in Phase 04, frontend tooling in Phase 15 and Phase 20, and containerized orchestration in Phase 30.
+### Database and Migrations
+
+Export the database environment variables (see `.env.example` for all settings), then apply pending migrations:
+
+```bash
+make migrate
+```
+
+Or invoke `./build/bin/nexcart_migrate backend/migrations` directly. The runner creates the `schema_migrations` table when needed, validates checksums of applied migrations, and applies pending files in numeric order. See [Database Infrastructure](docs/database.md) and `backend/migrations/README.md` for conventions and limitations.
+
+After the backend is running, database connectivity can be verified with:
+
+```bash
+curl http://127.0.0.1:8080/api/v1/health
+```
+
+Frontend tooling is introduced in Phase 15 and Phase 20, and containerized orchestration in Phase 30.

@@ -1,0 +1,91 @@
+# Database Infrastructure
+
+## Overview
+
+NexCart uses MySQL 8 as its transactional system of record. The backend connects through Drogon ORM using a configured connection pool with the `utf8mb4` character set. Database connectivity is validated by a health endpoint, and schema changes are applied through the `nexcart_migrate` runner.
+
+## Database Configuration
+
+Database connection settings are loaded by the `config` module from `NEXCART_DB_*` environment variables and validated at startup. Invalid values stop both the backend and migration runner before they connect.
+
+| Variable                    | Default     | Valid Values                                                       |
+| --------------------------- | ----------- | ------------------------------------------------------------------ |
+| `NEXCART_DB_HOST`           | `127.0.0.1` | Host name or address without whitespace                           |
+| `NEXCART_DB_PORT`           | `3306`      | Integer from `1` to `65535`                                       |
+| `NEXCART_DB_NAME`           | `nexcart`   | Letter or underscore followed by letters, digits, or underscores; maximum 64 characters |
+| `NEXCART_DB_USER`           | `nexcart`   | 1 to 32 characters without whitespace or control characters       |
+| `NEXCART_DB_PASSWORD`       | none        | Required; must not be empty                                       |
+| `NEXCART_DB_CONNECTIONS`    | `10`        | Integer from `1` to `64`                                          |
+| `NEXCART_DB_TIMEOUT_SECONDS`| `5`         | Integer from `1` to `300`                                         |
+
+Empty optional values are treated as unset and use defaults. The password is mandatory and is never logged. The repository includes `.env.example` with placeholder values; load the variables into the process environment before starting the backend or running migrations.
+
+## Connection Pool
+
+`make_mysql_config` maps the typed database configuration to `drogon::orm::MysqlConfig`:
+
+- Client name: `default`
+- Character set: `utf8mb4`
+- Fast client: disabled
+- Pool size: `NEXCART_DB_CONNECTIONS`
+- Query timeout: `NEXCART_DB_TIMEOUT_SECONDS`
+- Reconnect interval: 1 second
+
+The backend registers the pool with Drogon at startup. The pool reconnects automatically while the database is unavailable; database-backed requests fail explicitly instead of using stale data.
+
+## Health Check
+
+`GET /api/v1/health` verifies database connectivity by executing `SELECT 1`.
+
+Successful response (`200 OK`):
+
+```json
+{
+  "success": true,
+  "data": {
+    "status": "ok",
+    "database": "up"
+  }
+}
+```
+
+When the check fails or times out, the endpoint returns `503 Service Unavailable` using the standard error envelope:
+
+```json
+{
+  "success": false,
+  "error": {
+    "code": "service_unavailable",
+    "message": "The service is temporarily unavailable."
+  }
+}
+```
+
+The database error is logged server-side without exposing connection details to the client.
+
+## Migrations
+
+Migration files live in `backend/migrations` and follow the `NNNN_description.sql` naming convention. The project-level rules are documented in `backend/migrations/README.md`. The `nexcart_migrate` executable applies pending migrations and tracks them in the `schema_migrations` table.
+
+### Runner Behavior
+
+- Ordered by numeric sequence parsed from the filename prefix, not by filename text.
+- Rejects invalid filenames, duplicate sequence numbers, empty migrations, and unreadable files before touching the database.
+- Creates `schema_migrations` with `version`, `checksum`, and `applied_at` columns when it does not exist.
+- Computes a SHA-256 checksum for every migration file.
+- Verifies that every already-applied migration still exists locally with the same checksum, rejecting drift before applying new migrations.
+- Splits each file into SQL statements on semicolons outside single-quoted, double-quoted, or backtick-quoted values.
+- Executes pending migrations in order and records each migration only after all of its statements succeed.
+- Uses a single database connection so the migration run is sequential.
+
+Run pending migrations with `make migrate` after exporting the `NEXCART_DB_*` variables, or invoke the binary directly:
+
+```bash
+./build/bin/nexcart_migrate backend/migrations
+```
+
+The command exits with a non-zero status and an actionable message when configuration, files, checksums, or SQL execution fail.
+
+### MySQL DDL Considerations
+
+MySQL data definition statements commit implicitly. If a migration contains multiple DDL statements and a later statement fails, earlier statements may already be applied while the migration is not recorded. Keep migrations small and focused, review generated SQL, and inspect database state before retrying a failed migration. Applied migration files are immutable; corrections are introduced through new, higher-numbered migrations.

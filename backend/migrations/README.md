@@ -1,0 +1,34 @@
+# Database Migrations
+
+Migration files are plain SQL files stored in this directory and applied in numeric sequence by the `nexcart_migrate` command.
+
+## Naming
+
+Use `NNNN_description.sql`, where `NNNN` is a zero-padded numeric sequence of at least four digits and `description` contains lowercase letters, digits, or underscores. Examples:
+
+- `0001_create_roles_table.sql`
+- `0002_create_users_table.sql`
+
+Sequence numbers must be unique. Migrations are ordered by numeric sequence, not by filename text.
+
+## Authoring Rules
+
+- Migration files contain no comments, matching the repository no-comment policy.
+- Each file may contain multiple SQL statements separated by semicolons. Semicolons inside single-quoted, double-quoted, or backtick-quoted values are preserved.
+- Migration files are immutable once applied. The runner stores a SHA-256 checksum in `schema_migrations` and rejects checksum mismatches.
+- Because MySQL data definition statements commit implicitly, a migration that fails midway can leave earlier statements applied without recording the migration. Keep migrations small and focused, and inspect database state before retrying a failed migration.
+- Applied migrations are never edited or deleted. Correct mistakes with a new, higher-numbered migration.
+
+## Applying Migrations
+
+The runner reads database connection settings from the same `NEXCART_DB_*` environment variables used by the backend and creates the `schema_migrations` table when it does not exist. Export the database variables, then run:
+
+```bash
+make migrate
+```
+
+The equivalent direct command is:
+
+```bash
+./build/bin/nexcart_migrate backend/migrations
+```

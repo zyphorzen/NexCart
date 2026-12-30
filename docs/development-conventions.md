@@ -55,7 +55,7 @@ Compiler warnings are treated as errors by default for backend targets. Linting 
 - Constraint names use `fk_`, `uq_`, `idx_`, and `chk_` prefixes followed by descriptive names.
 - Foreign keys, unique constraints, nullability, and check constraints express invariants in the schema.
 - Indexes are added for foreign keys and documented query patterns rather than by default on every column.
-- Migrations are ordered, reproducible, and applied forward. Applied migrations are never edited; corrections are introduced through new migrations.
+- Migrations are ordered, reproducible, and applied forward through `nexcart_migrate`, which records each applied version and SHA-256 checksum in `schema_migrations`. Applied migrations are never edited; corrections are introduced through new migrations.
 - Multi-step writes that must remain consistent execute inside transactions with appropriate isolation and locking.
 - Monetary values use fixed-precision `DECIMAL` columns.
 
@@ -134,7 +134,7 @@ Before every commit, confirm all of the following:
 
 ## Testing Conventions
 
-- Backend unit tests use GoogleTest, live under `backend/tests/unit`, and are registered with CTest. Behavioral smoke tests live under `backend/tests` and execute the built backend binary.
+- Backend unit tests use GoogleTest, live under `backend/tests/unit`, and are registered with CTest. Behavioral smoke tests live under `backend/tests` and execute the built backend binary. Database-backed verification runs against MySQL 8 using the configured `NEXCART_DB_*` variables.
 - Service and repository tests cover business rules, transaction behavior, and data access against realistic database instances where practical.
 - API integration tests exercise complete HTTP flows including authentication, authorization, validation, and error responses.
 - Frontend tests cover user-visible behavior, form validation, authentication state, cart and checkout flows, and critical admin operations.
