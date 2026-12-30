@@ -35,16 +35,47 @@ Frontend applications do not import source files from each other. Shared fronten
 
 ## Backend Architecture
 
-The backend follows a modular, layered architecture within a single deployable service.
+The backend follows a modular, layered architecture within a single deployable service. The foundation introduced in Phase 03 establishes the directory layout, layer contracts, configuration boundary, centralized error model, and API response conventions used by every later module.
+
+### Source Layout
+
+```text
+backend/
+├── CMakeLists.txt
+├── config/
+├── include/nexcart/
+│   ├── application/
+│   ├── config/
+│   ├── core/
+│   ├── domain/
+│   ├── http/
+│   └── infrastructure/
+├── migrations/
+├── src/
+│   ├── application/
+│   ├── config/
+│   ├── core/
+│   ├── domain/
+│   ├── http/
+│   ├── infrastructure/
+│   └── main.cpp
+└── tests/
+    ├── unit/
+    ├── api_error_smoke_test.sh
+    └── startup_smoke_test.sh
+```
+
+`src/main.cpp` is the composition root. It loads validated configuration, registers centralized HTTP error handling, and starts the Drogon listener. It contains no business rules.
 
 ### Layers
 
-- Presentation layer: Drogon controllers, route registration, request decoding, response encoding, authentication middleware, and input validation at the HTTP boundary.
-- Application layer: use-case services that orchestrate workflows, enforce authorization, manage transaction boundaries, and coordinate domain objects and infrastructure interfaces.
-- Domain layer: entities, value objects, business rules, repository interfaces, and provider abstractions. Domain code does not depend on Drogon, MySQL, or Redis.
-- Infrastructure layer: Drogon ORM repositories, MySQL access, Redis integration, JWT and password hashing implementations, payment provider adapters, configuration loading, and logging.
+- Presentation layer (`include/nexcart/http`, `src/http`): Drogon controllers, route registration, request decoding, response encoding, authentication middleware, validation at the HTTP boundary, API envelope construction, and centralized error and exception handlers.
+- Application layer (`include/nexcart/application`, `src/application`): use-case services that orchestrate workflows, enforce authorization, manage transaction boundaries, and coordinate domain objects and infrastructure interfaces.
+- Domain layer (`include/nexcart/domain`, `src/domain`): entities, value objects, business rules, repository interfaces, and provider abstractions. Domain code depends only on the C++ standard library and shared `core` primitives.
+- Infrastructure layer (`include/nexcart/infrastructure`, `src/infrastructure`): adapters that implement application and domain contracts, including Drogon ORM repositories, MySQL access, Redis integration, JWT and password hashing implementations, payment provider adapters, and logging adapters.
+- Shared foundation: `include/nexcart/config` provides typed environment configuration, `include/nexcart/core` provides stable error primitives, and `src/main.cpp` wires the layers together.
 
-Dependencies point inward. Presentation depends on application and domain contracts. Application depends on domain contracts. Infrastructure implements contracts defined by the application and domain layers. Domain code has no outward dependencies.
+Dependencies point inward. The presentation layer depends on application and domain contracts. The application layer depends on domain contracts and shared `core` types. Infrastructure implements contracts defined by the application and domain layers. Domain code has no outward dependencies. Domain and application headers do not include Drogon, MySQL, Redis, or other infrastructure headers. The composition root is the only place that wires infrastructure adapters to application services and HTTP routes.
 
 ### Modules
 
@@ -59,12 +90,15 @@ Backend modules align with business capabilities:
 - Payments
 - Analytics
 
-Each module owns its data and exposes behavior through application services. Modules coordinate through explicit service interfaces instead of reaching into each other's repositories or tables. Cross-module workflows, such as checkout, are owned by the application layer and executed inside a single database transaction when consistency requires it.
+Each capability owns its data and behavior. Inside each layer, a module owns a subdirectory named after the capability, such as `include/nexcart/application/cart`, `include/nexcart/domain/cart`, or `src/infrastructure/mysql/cart`. Public contracts are exposed through the module's application or domain headers, while persistence and framework adapters remain private to infrastructure.
+
+Modules coordinate through explicit application service interfaces instead of including another module's infrastructure headers, reaching into another module's repositories, or writing directly to another module's tables. Cross-module workflows, such as checkout, are owned by the application layer and executed inside a single database transaction when consistency requires it.
 
 ### Cross-Cutting Concerns
 
-- Configuration is supplied through environment variables, validated during startup, and never committed with secrets.
-- Errors are handled centrally and translated into consistent API responses with appropriate HTTP status codes.
+- Configuration is read from environment variables only by the `config` module and returned as a typed `AppConfig`. Invalid configuration stops startup before the HTTP listener binds. Code outside the `config` module does not call `std::getenv` directly.
+- Expected failures use `nexcart::core::AppError` with a stable `ErrorCode`. The HTTP layer maps errors to status codes and the standard error envelope. Framework errors and uncaught exceptions use the same envelope, and unexpected exception details are logged without being returned to clients.
+- API envelopes, error codes, and status mappings are specified in [API Conventions](api-conventions.md).
 - Authentication uses signed JWT access tokens and managed refresh tokens.
 - Authorization is enforced in the application layer rather than only at routes.
 - Logging is structured and never records passwords, tokens, or other sensitive values.
@@ -89,7 +123,7 @@ Redis provides ephemeral and supporting capabilities such as caching, token-rela
 
 The API is RESTful and exchanges JSON. Versioned routes are grouped under `/api/v1`. Collection resources use plural nouns, and state changes use explicit action sub-resources when a state transition cannot be represented cleanly by standard HTTP methods.
 
-- Requests and responses use consistent envelopes defined in Phase 03.
+- Requests and responses follow [API Conventions](api-conventions.md): successful responses use a `success` and `data` envelope with optional `meta`, and error responses use a `success` and `error` envelope with a stable error code mapped to an HTTP status.
 - Mutating endpoints validate input at the boundary and return appropriate success or error status codes.
 - Authentication uses the `Authorization: Bearer <token>` header.
 - Authorization failures return `401` for missing or invalid authentication and `403` for insufficient permissions.

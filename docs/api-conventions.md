@@ -1,0 +1,134 @@
+# API Conventions
+
+## Scope
+
+This document defines the HTTP contract shared by every NexCart API endpoint. The conventions are implemented by the shared error model in `backend/include/nexcart/core/error.h`, the response builders in `backend/include/nexcart/http/api_response.h`, and the centralized handlers in `backend/include/nexcart/http/error_handler.h`.
+
+## Transport and Versioning
+
+- The API is RESTful and exchanges JSON.
+- Versioned routes live under `/api/v1`. Breaking changes require a new version prefix; additive changes may be introduced within an existing version.
+- Requests with a body send `Content-Type: application/json`. Clients should send `Accept: application/json`.
+- JSON responses use `application/json` and UTF-8 encoding. Drogon emits `application/json; charset=utf-8`.
+- JSON property names use `snake_case`.
+- Collection resources use plural nouns. State transitions that cannot be represented cleanly with standard HTTP methods use explicit action sub-resources.
+
+## Success Responses
+
+Every JSON success response uses the same envelope:
+
+```json
+{
+  "success": true,
+  "data": {}
+}
+```
+
+- `success` is always `true`.
+- `data` contains the resource, collection, or operation result.
+- `meta` is optional and appears only when supplementary information is needed, such as pagination metadata for collections.
+
+Single resource example:
+
+```json
+{
+  "success": true,
+  "data": {
+    "id": 42,
+    "name": "Example product"
+  }
+}
+```
+
+Collection example with pagination metadata:
+
+```json
+{
+  "success": true,
+  "data": [],
+  "meta": {
+    "pagination": {
+      "page": 1,
+      "per_page": 20,
+      "total_items": 0,
+      "total_pages": 0
+    }
+  }
+}
+```
+
+Status code usage:
+
+- `200 OK` for successful reads, updates, and actions that return a body.
+- `201 Created` for resource creation. The created resource is returned in `data`.
+- `204 No Content` for successful operations with no response body, such as deletion or logout. Responses with status `204` have an empty body and no JSON envelope.
+
+## Error Responses
+
+Every error response uses the same envelope:
+
+```json
+{
+  "success": false,
+  "error": {
+    "code": "validation_failed",
+    "message": "The request contains invalid data.",
+    "details": [
+      {
+        "field": "email",
+        "message": "must be a valid email address"
+      }
+    ]
+  }
+}
+```
+
+- `success` is always `false`.
+- `error.code` is a stable, machine-readable identifier. Clients branch on this value rather than on the human-readable message.
+- `error.message` is a safe, human-readable description of the failure.
+- `error.details` is optional and is omitted when no field-level information exists. When present, each item contains a `field` and a `message`.
+- Error responses never contain stack traces, SQL statements, internal identifiers, secrets, or unexpected exception messages.
+
+### Error Codes
+
+| Error Code           | HTTP Status | Default Message                                               | Typical Use                                                   |
+| -------------------- | ----------- | ------------------------------------------------------------- | ------------------------------------------------------------- |
+| `bad_request`        | 400         | The request could not be understood.                          | Malformed syntax, invalid query parameters, invalid JSON      |
+| `validation_failed`  | 422         | The request contains invalid data.                            | Well-formed requests failing field or business validation    |
+| `unauthorized`       | 401         | Authentication is required.                                   | Missing, invalid, or expired authentication credentials       |
+| `forbidden`          | 403         | You do not have permission to perform this action.            | Authenticated users lacking required permissions              |
+| `not_found`          | 404         | The requested resource was not found.                         | Unknown routes or missing resources                           |
+| `method_not_allowed` | 405         | The request method is not allowed for this resource.          | Unsupported HTTP method for an existing route                 |
+| `conflict`           | 409         | The request conflicts with the current state of the resource. | Duplicate unique values, invalid state transitions            |
+| `rate_limited`       | 429         | Too many requests. Please try again later.                    | Rate limits or abuse protection                               |
+| `internal_error`     | 500         | An unexpected error occurred.                                 | Unexpected exceptions and internal failures                   |
+| `service_unavailable` | 503        | The service is temporarily unavailable.                       | Dependency outages and temporary unavailability               |
+
+### Error Handling Rules
+
+- Application and domain code signals expected failures by throwing `nexcart::core::AppError` with an `ErrorCode`, an optional message, and optional field details.
+- The HTTP layer maps `ErrorCode` values to HTTP statuses and builds the error envelope. Controllers do not construct error envelopes manually.
+- Exceptions escaping request handlers are handled centrally. `AppError` values are translated to their mapped status and envelope. Any other exception is logged and returned as `500` with the default `internal_error` message and no internal details.
+- Framework-generated errors are returned through the same envelope. Unmatched routes return `404` with `not_found`; unsupported methods return `405` with `method_not_allowed`; unknown framework statuses map to `bad_request` for client errors and `internal_error` for server errors.
+- Unexpected error details are logged server-side only. Responses never expose exception messages for `internal_error`.
+
+## Request Validation
+
+- Validate request bodies, path parameters, query parameters, and headers at the HTTP boundary before invoking application services.
+- Malformed request syntax returns `400` with `bad_request`.
+- Structurally valid requests that fail field or domain validation return `422` with `validation_failed` and field-level `details` where applicable.
+- Application and domain layers enforce invariants independently of transport validation.
+
+## Authentication and Authorization Responses
+
+- Protected endpoints require `Authorization: Bearer <access_token>`.
+- Missing, malformed, invalid, or expired credentials return `401` with `unauthorized`.
+- Authenticated requests without sufficient permission return `403` with `forbidden`.
+- Authentication and authorization are introduced in Phases 06 and 07.
+
+## Compatibility
+
+- Error codes and envelope structure are part of the public API contract.
+- New optional response fields and new error codes may be added within `/api/v1`.
+- Existing fields are not removed or renamed within a version; breaking changes require a new API version.
+- The complete endpoint contract is documented in OpenAPI during Phase 27.

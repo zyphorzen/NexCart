@@ -1,30 +1,59 @@
 find_package(Drogon REQUIRED)
 
-add_executable(nexcart_backend src/main.cpp)
-target_include_directories(nexcart_backend PRIVATE include)
-target_link_libraries(nexcart_backend PRIVATE Drogon::Drogon)
-target_compile_features(nexcart_backend PRIVATE cxx_std_23)
-
-if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
-    target_compile_options(nexcart_backend PRIVATE
-        -Wall
-        -Wextra
-        -Wpedantic
-        -Wconversion
-        -Wshadow
-        -Wnon-virtual-dtor
-        -Wold-style-cast
-    )
-
-    if(NEXCART_WARNINGS_AS_ERRORS)
-        target_compile_options(nexcart_backend PRIVATE -Werror)
+function(nexcart_configure_target target)
+    target_compile_features(${target} PRIVATE cxx_std_23)
+    if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+        target_compile_options(${target} PRIVATE
+            -Wall
+            -Wextra
+            -Wpedantic
+            -Wconversion
+            -Wshadow
+            -Wnon-virtual-dtor
+            -Wold-style-cast
+        )
+        if(NEXCART_WARNINGS_AS_ERRORS)
+            target_compile_options(${target} PRIVATE -Werror)
+        endif()
     endif()
-endif()
+endfunction()
+
+add_library(nexcart_core STATIC
+    src/config/config_loader.cpp
+    src/core/error.cpp
+    src/http/api_response.cpp
+    src/http/error_handler.cpp
+)
+target_include_directories(nexcart_core PUBLIC include)
+target_compile_features(nexcart_core PUBLIC cxx_std_23)
+target_link_libraries(nexcart_core PUBLIC Drogon::Drogon)
+nexcart_configure_target(nexcart_core)
+
+add_executable(nexcart_backend src/main.cpp)
+target_link_libraries(nexcart_backend PRIVATE nexcart_core)
+nexcart_configure_target(nexcart_backend)
 
 if(BUILD_TESTING)
+    find_package(GTest REQUIRED)
+
+    add_executable(nexcart_unit_tests
+        tests/unit/api_response_test.cpp
+        tests/unit/config_loader_test.cpp
+    )
+    target_link_libraries(nexcart_unit_tests PRIVATE nexcart_core GTest::gtest_main)
+    nexcart_configure_target(nexcart_unit_tests)
+
+    add_test(NAME backend_unit_tests COMMAND nexcart_unit_tests)
     add_test(
         NAME backend_startup_smoke
         COMMAND "${CMAKE_CURRENT_SOURCE_DIR}/tests/startup_smoke_test.sh" "$<TARGET_FILE:nexcart_backend>"
     )
+    add_test(
+        NAME backend_error_envelope_smoke
+        COMMAND "${CMAKE_CURRENT_SOURCE_DIR}/tests/api_error_smoke_test.sh" "$<TARGET_FILE:nexcart_backend>"
+    )
+
+    set_tests_properties(backend_unit_tests PROPERTIES TIMEOUT 30)
     set_tests_properties(backend_startup_smoke PROPERTIES TIMEOUT 15)
+    set_tests_properties(backend_error_envelope_smoke PROPERTIES TIMEOUT 15)
 endif()

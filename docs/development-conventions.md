@@ -21,9 +21,10 @@ Self-documenting code is achieved through descriptive names, small focused funct
 - Language standard: C++23, built with CMake.
 - Framework: Drogon with Drogon ORM.
 - Namespace: `nexcart`, with sub-namespaces matching module boundaries.
-- Public headers: `backend/include/nexcart`.
-- Implementations: `backend/src`.
-- Tests: `backend/tests`.
+- Public headers: `backend/include/nexcart/<layer>` where layers are `domain`, `application`, `infrastructure`, and `http`, alongside shared `core`, `config`, and `http` foundations.
+- Implementations: `backend/src/<layer>` mirroring the public header structure.
+- Composition root: `backend/src/main.cpp`; it wires dependencies and contains no business rules.
+- Tests: `backend/tests`, with GoogleTest unit tests under `backend/tests/unit`.
 - Database migrations: `backend/migrations`.
 - Configuration templates: `backend/config`.
 
@@ -33,8 +34,11 @@ Code expectations:
 - Apply `const` correctness and accept read-only text as `std::string_view` where lifetime permits.
 - Use `std::optional` for values that may be absent and `std::expected` when available in the selected standard library for recoverable operations.
 - Use move semantics for transfer of ownership and avoid unnecessary copies.
-- Keep domain code independent of Drogon and database types.
+- Keep domain code independent of Drogon and database types. Application code depends on domain contracts and shared `core` types, not on Drogon controllers, ORM models, or infrastructure headers.
+- Keep module boundaries explicit. Modules do not include another module's infrastructure headers, reach into another module's repositories, or write directly to another module's tables.
+- Read configuration only through the `config` module. Code outside `config` does not call `std::getenv` directly.
 - Validate inputs at the HTTP boundary and enforce invariants in the domain and application layers.
+- Signal expected failures with `nexcart::core::AppError` and a stable `ErrorCode`; controllers and services do not hand-build error envelopes.
 - Handle errors explicitly. Do not swallow failures or return ambiguous success values.
 - Mark overrides and useful compile-time checks, and enable strict compiler warnings for project targets.
 - Format C++ sources with `clang-format` using the repository `.clang-format`. Modified C++ files must pass `clang-format --dry-run --Werror`.
@@ -73,8 +77,9 @@ Frontend tooling is configured in Phase 15 for the customer application and Phas
 
 - RESTful JSON over HTTPS, versioned under `/api/v1`.
 - Resource paths use plural nouns. Nested resources are used only for genuine ownership relationships.
-- Use standard HTTP methods and meaningful status codes: `200`, `201`, `204`, `400`, `401`, `403`, `404`, `409`, `422`, and `500` as appropriate.
-- Responses follow the unified envelope defined in Phase 03. Errors include a stable machine-readable code, a human-readable message, and field-level details when validation fails.
+- Use standard HTTP methods and meaningful status codes: `200`, `201`, `204`, `400`, `401`, `403`, `404`, `405`, `409`, `422`, `429`, `500`, and `503` as appropriate.
+- Responses follow the envelopes and error mappings defined in [API Conventions](api-conventions.md). Success bodies use `success` and `data` with optional `meta`; error bodies use `success` and `error` with a stable machine-readable code, a human-readable message, and optional field-level details.
+- Use the shared response builders in the HTTP layer instead of constructing JSON envelopes directly in controllers or application code.
 - Validate request payloads and query parameters at the boundary before invoking application services.
 - Authenticated routes use bearer access tokens. Authorization is enforced by application services in addition to route middleware.
 - Never return stack traces, database errors, secrets, or internal identifiers that are not part of the contract.
@@ -82,11 +87,12 @@ Frontend tooling is configured in Phase 15 for the customer application and Phas
 
 ## Configuration and Secrets
 
-- Runtime configuration is supplied through environment variables with documented defaults where safe.
+- Runtime configuration is supplied through environment variables with documented defaults where safe. Backend variables use the `NEXCART_` prefix.
+- Backend configuration is loaded by the `config` module into typed values and returned as `std::expected<AppConfig, ConfigError>`. Invalid values stop startup before the server binds a listener.
 - Environment files are named `.env` or `.env.<environment>`. They are ignored by Git. Only `.env.example` files containing placeholder values are committed.
 - Secrets, tokens, private keys, certificates, and real credentials are never committed, logged, or embedded in frontend bundles.
 - Configuration is validated at startup and the process fails fast when required values are missing or invalid.
-- Tests use isolated test configuration and never depend on production credentials.
+- Tests use isolated test configuration and never depend on production credentials or ambient environment variables.
 
 ## Git Workflow
 
@@ -128,7 +134,7 @@ Before every commit, confirm all of the following:
 
 ## Testing Conventions
 
-- Backend unit tests use GoogleTest, with test discovery and execution through CTest.
+- Backend unit tests use GoogleTest, live under `backend/tests/unit`, and are registered with CTest. Behavioral smoke tests live under `backend/tests` and execute the built backend binary.
 - Service and repository tests cover business rules, transaction behavior, and data access against realistic database instances where practical.
 - API integration tests exercise complete HTTP flows including authentication, authorization, validation, and error responses.
 - Frontend tests cover user-visible behavior, form validation, authentication state, cart and checkout flows, and critical admin operations.
@@ -141,6 +147,7 @@ Before every commit, confirm all of the following:
 - Documentation uses Markdown and is stored in `docs`, except the root `README.md`.
 - `README.md` provides the project overview, current status, layout, and entry points to deeper documentation.
 - `docs/architecture.md` describes structure, boundaries, and design decisions.
+- `docs/api-conventions.md` defines API envelopes, error codes, status mappings, and error handling rules.
 - `docs/development-conventions.md` defines working standards.
 - `docs/roadmap.md` tracks delivery phases.
 - API documentation is authored as an OpenAPI specification in Phase 27 and must match implemented behavior.

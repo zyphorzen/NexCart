@@ -4,7 +4,7 @@ NexCart is an omnichannel e-commerce platform for discovering, purchasing, and m
 
 ## Current Status
 
-Phase 02 — C++ Backend Foundation is complete. The repository includes a CMake-based C++23 build, Drogon integration, a backend entry point with validated listener port configuration, strict compiler warning settings, and an automated startup smoke test. Architecture, database, authentication, and API capabilities begin in Phase 03 and later phases.
+Phase 03 — Backend Architecture is complete. The backend now has documented layer and module boundaries, typed environment configuration with startup validation, a shared error model mapped to HTTP statuses, consistent success and error API envelopes, and centralized Drogon error and exception handlers. GoogleTest unit tests and smoke tests cover configuration, response construction, startup, and framework error handling. Database infrastructure begins in Phase 04.
 
 ## Platform Components
 
@@ -33,10 +33,25 @@ Phase 02 — C++ Backend Foundation is complete. The repository includes a CMake
 │   ├── CMakeLists.txt
 │   ├── config/
 │   ├── include/nexcart/
+│   │   ├── application/
+│   │   ├── config/
+│   │   ├── core/
+│   │   ├── domain/
+│   │   ├── http/
+│   │   └── infrastructure/
 │   ├── migrations/
 │   ├── src/
+│   │   ├── application/
+│   │   ├── config/
+│   │   ├── core/
+│   │   ├── domain/
+│   │   ├── http/
+│   │   ├── infrastructure/
+│   │   └── main.cpp
 │   └── tests/
+│       └── unit/
 ├── docs/
+│   ├── api-conventions.md
 │   ├── architecture.md
 │   ├── development-conventions.md
 │   └── roadmap.md
@@ -54,7 +69,8 @@ The `backend` directory holds the C++ API, its tests, configuration templates, a
 
 ## Documentation
 
-- [Architecture](docs/architecture.md) describes system boundaries, planned layers, data ownership, and deployment topology.
+- [Architecture](docs/architecture.md) describes system boundaries, backend layers, module boundaries, data ownership, and deployment topology.
+- [API Conventions](docs/api-conventions.md) defines response envelopes, error codes, HTTP status mappings, and error-handling rules.
 - [Development Conventions](docs/development-conventions.md) defines coding standards, the no-comment policy, Git workflow, validation gates, and testing expectations.
 - [Roadmap](docs/roadmap.md) lists every delivery phase, its scope, and its commit message.
 
@@ -77,7 +93,8 @@ Core rules:
 - CMake 3.25 or newer.
 - A C++23-capable compiler supported by CMake, such as GCC 13 or newer or Clang 17 or newer.
 - Drogon 1.9 or newer with its development dependencies discoverable by CMake.
-- `curl` for the backend startup smoke test.
+- GoogleTest with CMake package configuration for backend unit tests.
+- `curl` for the backend startup and error-envelope smoke tests.
 
 ### Build and Test the Backend
 
@@ -99,9 +116,17 @@ Compiler warnings are treated as errors by default. Pass `-DNEXCART_WARNINGS_AS_
 ### Run the Backend
 
 ```bash
-NEXCART_PORT=8080 ./build/bin/nexcart_backend
+NEXCART_HOST=0.0.0.0 NEXCART_PORT=8080 NEXCART_THREADS=0 ./build/bin/nexcart_backend
 ```
 
-Alternatively, run `make run PORT=8080`. `NEXCART_PORT` defaults to `8080` and accepts integers from `1` to `65535`. The backend foundation starts the Drogon HTTP listener with no application routes yet; database infrastructure, API architecture, and endpoints are introduced in subsequent phases.
+Alternatively, run `make run PORT=8080`. Configuration is loaded from the environment at startup and invalid values stop the process before it binds a socket.
+
+| Variable          | Default   | Valid Values                                                       |
+| ----------------- | --------- | ------------------------------------------------------------------ |
+| `NEXCART_HOST`    | `0.0.0.0` | Non-empty host without whitespace                                  |
+| `NEXCART_PORT`    | `8080`    | Integer from `1` to `65535`                                        |
+| `NEXCART_THREADS` | `0`       | Integer from `0` to `1024`; `0` lets Drogon use the CPU core count |
+
+Empty values are treated as unset and use defaults. Application routes are introduced in subsequent phases; until then, unmatched requests receive the standard JSON `not_found` error envelope documented in [API Conventions](docs/api-conventions.md).
 
 MySQL 8 infrastructure is introduced in Phase 04, frontend tooling in Phase 15 and Phase 20, and containerized orchestration in Phase 30.
