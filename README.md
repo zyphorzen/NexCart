@@ -8,15 +8,15 @@ Phase 01 — Repository Foundation is complete. The repository contains the proj
 
 ## Platform Components
 
-| Component | Purpose | Planned Technology |
-| --- | --- | --- |
+| Component            | Purpose                                                                                                  | Planned Technology                    |
+| -------------------- | -------------------------------------------------------------------------------------------------------- | ------------------------------------- |
 | Customer Application | Responsive product browsing, cart, checkout, account management, and an installable Android-friendly PWA | React, TypeScript, Vite, Tailwind CSS |
-| Admin Dashboard | Desktop-oriented product, inventory, order, customer, and analytics management | React, TypeScript, Vite, Tailwind CSS |
-| Backend API | RESTful API for identity, catalog, inventory, cart, orders, payments, and analytics | C++23, Drogon, Drogon ORM |
-| Primary Database | Transactional system of record | MySQL 8 |
-| Supporting Services | Ephemeral state, caching, and rate-limiting support | Redis |
-| Edge and Delivery | Static asset delivery and API reverse proxy | Nginx, Docker, Docker Compose |
-| Build and Automation | Compilation, testing, linting, and delivery workflows | CMake, GoogleTest, GitHub Actions |
+| Admin Dashboard      | Desktop-oriented product, inventory, order, customer, and analytics management                           | React, TypeScript, Vite, Tailwind CSS |
+| Backend API          | RESTful API for identity, catalog, inventory, cart, orders, payments, and analytics                      | C++23, Drogon, Drogon ORM             |
+| Primary Database     | Transactional system of record                                                                           | MySQL 8                               |
+| Supporting Services  | Ephemeral state, caching, and rate-limiting support                                                      | Redis                                 |
+| Edge and Delivery    | Static asset delivery and API reverse proxy                                                              | Nginx, Docker, Docker Compose         |
+| Build and Automation | Compilation, testing, linting, and delivery workflows                                                    | CMake, GoogleTest, GitHub Actions     |
 
 ## Repository Layout
 
