@@ -24,6 +24,9 @@ constexpr std::string_view db_user_key = "NEXCART_DB_USER";
 constexpr std::string_view db_password_key = "NEXCART_DB_PASSWORD";
 constexpr std::string_view db_connections_key = "NEXCART_DB_CONNECTIONS";
 constexpr std::string_view db_timeout_key = "NEXCART_DB_TIMEOUT_SECONDS";
+constexpr std::string_view jwt_secret_key = "NEXCART_JWT_SECRET";
+constexpr std::string_view access_ttl_key = "NEXCART_JWT_ACCESS_TTL_SECONDS";
+constexpr std::string_view refresh_ttl_key = "NEXCART_REFRESH_TOKEN_TTL_SECONDS";
 
 constexpr std::string_view default_host = "0.0.0.0";
 constexpr std::uint16_t default_port = 8080;
@@ -40,6 +43,14 @@ constexpr std::uint32_t default_db_timeout_seconds = 5;
 constexpr std::uint32_t max_db_timeout_seconds = 300;
 constexpr std::size_t max_db_name_length = 64;
 constexpr std::size_t max_db_user_length = 32;
+constexpr std::uint32_t default_access_ttl_seconds = 900;
+constexpr std::uint32_t minimum_access_ttl_seconds = 60;
+constexpr std::uint32_t maximum_access_ttl_seconds = 86400;
+constexpr std::uint32_t default_refresh_ttl_seconds = 2592000;
+constexpr std::uint32_t minimum_refresh_ttl_seconds = 300;
+constexpr std::uint32_t maximum_refresh_ttl_seconds = 31536000;
+constexpr std::size_t minimum_jwt_secret_length = 32;
+constexpr std::size_t maximum_jwt_secret_length = 256;
 
 std::optional<std::string_view> read_value(const EnvironmentReader& environment, std::string_view key) {
     const auto value = environment(key);
@@ -167,33 +178,30 @@ std::expected<std::uint32_t, ConfigError> parse_database_timeout(const Environme
     return parse_bounded_unsigned(environment, db_timeout_key, default_db_timeout_seconds, 1, max_db_timeout_seconds);
 }
 
+std::expected<std::string, ConfigError> parse_jwt_secret(const EnvironmentReader& environment) {
+    const auto value = environment(jwt_secret_key);
+    if (!value.has_value() || value->empty()) {
+        return std::unexpected(ConfigError{std::string{jwt_secret_key}, "is required and must not be empty"});
+    }
+    if (value->size() < minimum_jwt_secret_length || value->size() > maximum_jwt_secret_length ||
+        has_whitespace_or_control(*value)) {
+        return std::unexpected(ConfigError{std::string{jwt_secret_key},
+                                           "must be 32 to 256 characters without whitespace or control characters"});
+    }
+    return std::string{*value};
 }
 
-std::optional<std::string_view> read_process_environment(std::string_view name) {
-    const std::string key{name};
-    const char* value = std::getenv(key.c_str());
-    if (value == nullptr) {
-        return std::nullopt;
-    }
-    return std::string_view{value};
+std::expected<std::uint32_t, ConfigError> parse_access_token_ttl(const EnvironmentReader& environment) {
+    return parse_bounded_unsigned(environment, access_ttl_key, default_access_ttl_seconds, minimum_access_ttl_seconds,
+                                  maximum_access_ttl_seconds);
 }
 
-std::expected<AppConfig, ConfigError> load_config(const EnvironmentReader& environment) {
-    auto host = parse_host(environment, host_key, default_host);
-    if (!host.has_value()) {
-        return std::unexpected(host.error());
-    }
+std::expected<std::uint32_t, ConfigError> parse_refresh_token_ttl(const EnvironmentReader& environment) {
+    return parse_bounded_unsigned(environment, refresh_ttl_key, default_refresh_ttl_seconds,
+                                  minimum_refresh_ttl_seconds, maximum_refresh_ttl_seconds);
+}
 
-    auto port = parse_port(environment, port_key, default_port);
-    if (!port.has_value()) {
-        return std::unexpected(port.error());
-    }
-
-    auto threads = parse_threads(environment);
-    if (!threads.has_value()) {
-        return std::unexpected(threads.error());
-    }
-
+std::expected<DatabaseConfig, ConfigError> parse_database_config(const EnvironmentReader& environment) {
     auto db_host = parse_host(environment, db_host_key, default_db_host);
     if (!db_host.has_value()) {
         return std::unexpected(db_host.error());
@@ -229,10 +237,65 @@ std::expected<AppConfig, ConfigError> load_config(const EnvironmentReader& envir
         return std::unexpected(db_timeout.error());
     }
 
+    return DatabaseConfig{std::move(*db_host),     *db_port,        std::move(*db_name), std::move(*db_user),
+                          std::move(*db_password), *db_connections, *db_timeout};
+}
+
+}
+
+std::optional<std::string_view> read_process_environment(std::string_view name) {
+    const std::string key{name};
+    const char* value = std::getenv(key.c_str());
+    if (value == nullptr) {
+        return std::nullopt;
+    }
+    return std::string_view{value};
+}
+
+std::expected<DatabaseConfig, ConfigError> load_database_config(const EnvironmentReader& environment) {
+    return parse_database_config(environment);
+}
+
+std::expected<AppConfig, ConfigError> load_config(const EnvironmentReader& environment) {
+    auto host = parse_host(environment, host_key, default_host);
+    if (!host.has_value()) {
+        return std::unexpected(host.error());
+    }
+
+    auto port = parse_port(environment, port_key, default_port);
+    if (!port.has_value()) {
+        return std::unexpected(port.error());
+    }
+
+    auto threads = parse_threads(environment);
+    if (!threads.has_value()) {
+        return std::unexpected(threads.error());
+    }
+
+    auto database_config = parse_database_config(environment);
+    if (!database_config.has_value()) {
+        return std::unexpected(database_config.error());
+    }
+
+    auto jwt_secret = parse_jwt_secret(environment);
+    if (!jwt_secret.has_value()) {
+        return std::unexpected(jwt_secret.error());
+    }
+
+    auto access_ttl = parse_access_token_ttl(environment);
+    if (!access_ttl.has_value()) {
+        return std::unexpected(access_ttl.error());
+    }
+
+    auto refresh_ttl = parse_refresh_token_ttl(environment);
+    if (!refresh_ttl.has_value()) {
+        return std::unexpected(refresh_ttl.error());
+    }
+
     return AppConfig{
         ServerConfig{std::move(*host), *port, *threads},
-        DatabaseConfig{std::move(*db_host), *db_port, std::move(*db_name), std::move(*db_user), std::move(*db_password),
-                       *db_connections, *db_timeout},
+        std::move(*database_config),
+        AuthConfig{std::move(*jwt_secret), *access_ttl, *refresh_ttl},
     };
 }
 

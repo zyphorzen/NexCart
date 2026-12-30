@@ -23,5 +23,6 @@ namespace nexcart::http {
 [[nodiscard]] drogon::HttpResponsePtr error_response(core::ErrorCode code, std::string_view message = {},
                                                      std::vector<core::ErrorDetail> details = {});
 [[nodiscard]] drogon::HttpResponsePtr framework_error_response(drogon::HttpStatusCode status);
+[[nodiscard]] drogon::HttpResponsePtr no_content_response();
 
 }

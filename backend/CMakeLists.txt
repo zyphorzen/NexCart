@@ -1,5 +1,7 @@
 find_package(Drogon REQUIRED)
 find_package(OpenSSL REQUIRED)
+find_path(ARGON2_INCLUDE_DIR argon2.h REQUIRED)
+find_library(ARGON2_LIBRARY NAMES argon2 REQUIRED)
 
 function(nexcart_configure_target target)
     target_compile_features(${target} PRIVATE cxx_std_23)
@@ -20,17 +22,25 @@ function(nexcart_configure_target target)
 endfunction()
 
 add_library(nexcart_core STATIC
+    src/application/auth/auth_service.cpp
     src/config/config_loader.cpp
     src/core/error.cpp
     src/http/api_response.cpp
+    src/http/auth_context.cpp
+    src/http/auth_controller.cpp
+    src/http/auth_middleware.cpp
     src/http/error_handler.cpp
     src/http/health_controller.cpp
     src/infrastructure/database/migration_runner.cpp
     src/infrastructure/database/mysql_connection.cpp
+    src/infrastructure/mysql/mysql_refresh_token_repository.cpp
+    src/infrastructure/mysql/mysql_user_repository.cpp
+    src/infrastructure/security/argon2_password_hasher.cpp
+    src/infrastructure/security/jwt_token_service.cpp
 )
-target_include_directories(nexcart_core PUBLIC include)
+target_include_directories(nexcart_core PUBLIC include PRIVATE ${ARGON2_INCLUDE_DIR})
 target_compile_features(nexcart_core PUBLIC cxx_std_23)
-target_link_libraries(nexcart_core PUBLIC Drogon::Drogon PRIVATE OpenSSL::Crypto)
+target_link_libraries(nexcart_core PUBLIC Drogon::Drogon PRIVATE OpenSSL::Crypto ${ARGON2_LIBRARY})
 nexcart_configure_target(nexcart_core)
 
 add_executable(nexcart_backend src/main.cpp)
@@ -46,9 +56,12 @@ if(BUILD_TESTING)
 
     add_executable(nexcart_unit_tests
         tests/unit/api_response_test.cpp
+        tests/unit/auth_service_test.cpp
         tests/unit/config_loader_test.cpp
+        tests/unit/jwt_token_service_test.cpp
         tests/unit/migration_runner_test.cpp
         tests/unit/mysql_connection_test.cpp
+        tests/unit/password_hasher_test.cpp
         tests/unit/schema_migrations_test.cpp
     )
     target_link_libraries(nexcart_unit_tests PRIVATE nexcart_core GTest::gtest_main)

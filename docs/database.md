@@ -73,6 +73,7 @@ Phase 05 introduces the identity tables in `backend/migrations`:
 | `0002_create_users_table.sql`  | Creates `users` linked to `roles` with a unique `email` and active flag |
 | `0003_create_addresses_table.sql` | Creates `addresses` linked to `users` with cascade delete            |
 | `0004_seed_roles.sql`          | Seeds the `customer` and `admin` roles                                  |
+| `0005_create_refresh_tokens_table.sql` | Creates hashed refresh tokens linked to `users`                 |
 
 Relationships and constraints:
 
@@ -81,6 +82,8 @@ Relationships and constraints:
 - `users.email` is unique and case-insensitive under the `utf8mb4_0900_ai_ci` collation. Passwords are stored only as `password_hash`.
 - `addresses.user_id` references `users.id` with `ON DELETE CASCADE` and `ON UPDATE CASCADE`, and is indexed by `idx_addresses_user_id`.
 - `users` indexes `role_id` through `idx_users_role_id`, and `roles` enforces unique names through `uq_roles_name`.
+- `refresh_tokens.user_id` references `users.id` with `ON DELETE CASCADE` and `ON UPDATE CASCADE`, indexed by `idx_refresh_tokens_user_id`. Token values are stored only as SHA-256 hashes in `token_hash`, which is unique through `uq_refresh_tokens_token_hash`.
+- `refresh_tokens` records `expires_at` and `revoked_at` to support expiry checks, rotation, and logout revocation. The `idx_refresh_tokens_expires_at` index supports expiry maintenance queries.
 - Boolean flags such as `is_active` and `is_default` are restricted to `0` or `1`, and required text fields reject empty or whitespace-only values.
 - All tables use InnoDB, `utf8mb4`, and UTC `TIMESTAMP` columns for `created_at` and `updated_at`.
 

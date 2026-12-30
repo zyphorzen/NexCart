@@ -4,7 +4,7 @@ NexCart is an omnichannel e-commerce platform for discovering, purchasing, and m
 
 ## Current Status
 
-Phase 05 — User Database is complete. The initial schema migrations create the `roles`, `users`, and `addresses` tables with foreign keys, indexes, check constraints, and seeded `customer` and `admin` roles. The migrations apply cleanly through `nexcart_migrate` and are covered by unit tests alongside the existing database infrastructure. Authentication, authorization, and user management APIs build on this schema in Phases 06 to 08.
+Phase 06 — Authentication is complete. The backend now supports customer registration, login, Argon2id password hashing, HS256 JWT access tokens, hashed and rotating refresh tokens stored in MySQL, logout, and bearer authentication middleware. The `refresh_tokens` migration applies through `nexcart_migrate`, and the authentication flows are covered by unit tests and database-backed verification against MySQL 8.4. Role-based authorization and user management APIs build on this foundation in Phases 07 and 08.
 
 ## Platform Components
 
@@ -45,6 +45,7 @@ Phase 05 — User Database is complete. The initial schema migrations create the
 │   │   ├── 0002_create_users_table.sql
 │   │   ├── 0003_create_addresses_table.sql
 │   │   ├── 0004_seed_roles.sql
+│   │   ├── 0005_create_refresh_tokens_table.sql
 │   │   └── README.md
 │   ├── src/
 │   │   ├── application/
@@ -103,6 +104,7 @@ Core rules:
 - Drogon 1.9 or newer with its development dependencies discoverable by CMake.
 - GoogleTest with CMake package configuration for backend unit tests.
 - OpenSSL development libraries.
+- Argon2 development library (`libargon2`) for password hashing.
 - A running MySQL 8 server for database-backed runs and migrations.
 - `curl` for the backend startup and error-envelope smoke tests.
 
@@ -129,6 +131,7 @@ Compiler warnings are treated as errors by default. Pass `-DNEXCART_WARNINGS_AS_
 NEXCART_HOST=0.0.0.0 NEXCART_PORT=8080 NEXCART_THREADS=0 \
 NEXCART_DB_HOST=127.0.0.1 NEXCART_DB_PORT=3306 NEXCART_DB_NAME=nexcart \
 NEXCART_DB_USER=nexcart NEXCART_DB_PASSWORD=replace-with-database-password \
+NEXCART_JWT_SECRET=replace-with-random-jwt-secret-at-least-32-characters \
 ./build/bin/nexcart_backend
 ```
 
@@ -140,7 +143,15 @@ Alternatively, export the variables (see `.env.example`) and run `make run PORT=
 | `NEXCART_PORT`    | `8080`    | Integer from `1` to `65535`                                        |
 | `NEXCART_THREADS` | `0`       | Integer from `0` to `1024`; `0` lets Drogon use the CPU core count |
 
-Empty optional values are treated as unset and use defaults. `GET /api/v1/health` reports database connectivity. Application routes are introduced in subsequent phases; until then, unmatched requests receive the standard JSON `not_found` error envelope documented in [API Conventions](docs/api-conventions.md).
+Authentication settings are validated at startup as well:
+
+| Variable                            | Default   | Valid Values                                                      |
+| ----------------------------------- | --------- | ----------------------------------------------------------------- |
+| `NEXCART_JWT_SECRET`                | none      | Required; `32` to `256` characters without whitespace or control characters |
+| `NEXCART_JWT_ACCESS_TTL_SECONDS`    | `900`     | Integer from `60` to `86400`                                      |
+| `NEXCART_REFRESH_TOKEN_TTL_SECONDS` | `2592000` | Integer from `300` to `31536000`                                  |
+
+Empty optional values are treated as unset and use defaults. `GET /api/v1/health` reports database connectivity. Authentication routes live under `/api/v1/auth` as documented in [API Conventions](docs/api-conventions.md); unmatched requests receive the standard JSON `not_found` error envelope.
 
 ### Database and Migrations
 

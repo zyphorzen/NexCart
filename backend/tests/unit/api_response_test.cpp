@@ -173,6 +173,14 @@ TEST(ApiResponseTest, ExceptionResponseHidesInternalApplicationErrorMessages) {
     EXPECT_EQ(body->toStyledString().find("sensitive internal detail"), std::string::npos);
 }
 
+TEST(ApiResponseTest, BuildsNoContentResponse) {
+    const auto response = nexcart::http::no_content_response();
+
+    ASSERT_NE(response, nullptr);
+    EXPECT_EQ(response->getStatusCode(), drogon::k204NoContent);
+    EXPECT_TRUE(response->body().empty());
+}
+
 TEST(ApiResponseTest, FrameworkErrorsUseTheErrorEnvelope) {
     const auto response = nexcart::http::framework_error_response(drogon::k404NotFound);
 

@@ -16,7 +16,8 @@ cleanup() {
 
 trap cleanup EXIT
 
-NEXCART_PORT="$port" NEXCART_DB_PASSWORD="${NEXCART_DB_PASSWORD:-test-password}" "$binary" >"$log_file" 2>&1 &
+NEXCART_PORT="$port" NEXCART_DB_PASSWORD="${NEXCART_DB_PASSWORD:-test-password}" \
+    NEXCART_JWT_SECRET="${NEXCART_JWT_SECRET:-test-jwt-secret-for-smoke-tests-32-chars}" "$binary" >"$log_file" 2>&1 &
 server_pid=$!
 
 for _ in $(seq 1 50); do

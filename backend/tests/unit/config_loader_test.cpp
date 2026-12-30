@@ -16,10 +16,16 @@ using nexcart::config::load_config;
 
 constexpr const char* database_password_key = "NEXCART_DB_PASSWORD";
 constexpr const char* test_database_password = "test-password";
+constexpr const char* jwt_secret_key = "NEXCART_JWT_SECRET";
+constexpr const char* test_jwt_secret = "test-jwt-secret-with-at-least-32-characters";
 
-EnvironmentReader make_reader(std::map<std::string, std::string> values, bool include_default_password = true) {
+EnvironmentReader make_reader(std::map<std::string, std::string> values, bool include_default_password = true,
+                              bool include_default_jwt_secret = true) {
     if (include_default_password) {
         values.try_emplace(database_password_key, test_database_password);
+    }
+    if (include_default_jwt_secret) {
+        values.try_emplace(jwt_secret_key, test_jwt_secret);
     }
     return [values = std::move(values)](std::string_view key) -> std::optional<std::string_view> {
         const auto iterator = values.find(std::string{key});
@@ -46,6 +52,9 @@ TEST(ConfigLoaderTest, UsesDocumentedDefaultsWhenEnvironmentIsEmpty) {
     EXPECT_EQ(config->database.password, test_database_password);
     EXPECT_EQ(config->database.connections, 10U);
     EXPECT_EQ(config->database.timeout_seconds, 5U);
+    EXPECT_EQ(config->auth.jwt_secret, test_jwt_secret);
+    EXPECT_EQ(config->auth.access_token_ttl_seconds, 900U);
+    EXPECT_EQ(config->auth.refresh_token_ttl_seconds, 2592000U);
 }
 
 TEST(ConfigLoaderTest, ReadsConfiguredServerValues) {
@@ -82,6 +91,31 @@ TEST(ConfigLoaderTest, ReadsConfiguredDatabaseValues) {
     EXPECT_EQ(config->database.timeout_seconds, 15U);
 }
 
+TEST(ConfigLoaderTest, LoadsDatabaseConfigurationWithoutAuthenticationSettings) {
+    const auto database_config =
+        nexcart::config::load_database_config(make_reader({{"NEXCART_DB_NAME", "nexcart_migrate"}}, true, false));
+
+    ASSERT_TRUE(database_config.has_value());
+    EXPECT_EQ(database_config->host, "127.0.0.1");
+    EXPECT_EQ(database_config->port, 3306);
+    EXPECT_EQ(database_config->name, "nexcart_migrate");
+    EXPECT_EQ(database_config->username, "nexcart");
+    EXPECT_EQ(database_config->password, test_database_password);
+}
+
+TEST(ConfigLoaderTest, ReadsConfiguredAuthenticationValues) {
+    const auto config = load_config(make_reader({
+        {jwt_secret_key, "configured-jwt-secret-with-32-characters"},
+        {"NEXCART_JWT_ACCESS_TTL_SECONDS", "600"},
+        {"NEXCART_REFRESH_TOKEN_TTL_SECONDS", "86400"},
+    }));
+
+    ASSERT_TRUE(config.has_value());
+    EXPECT_EQ(config->auth.jwt_secret, "configured-jwt-secret-with-32-characters");
+    EXPECT_EQ(config->auth.access_token_ttl_seconds, 600U);
+    EXPECT_EQ(config->auth.refresh_token_ttl_seconds, 86400U);
+}
+
 TEST(ConfigLoaderTest, TreatsEmptyValuesAsUnset) {
     const auto config = load_config(make_reader({
         {"NEXCART_HOST", ""},
@@ -93,6 +127,8 @@ TEST(ConfigLoaderTest, TreatsEmptyValuesAsUnset) {
         {"NEXCART_DB_USER", ""},
         {"NEXCART_DB_CONNECTIONS", ""},
         {"NEXCART_DB_TIMEOUT_SECONDS", ""},
+        {"NEXCART_JWT_ACCESS_TTL_SECONDS", ""},
+        {"NEXCART_REFRESH_TOKEN_TTL_SECONDS", ""},
     }));
 
     ASSERT_TRUE(config.has_value());
@@ -105,6 +141,9 @@ TEST(ConfigLoaderTest, TreatsEmptyValuesAsUnset) {
     EXPECT_EQ(config->database.username, "nexcart");
     EXPECT_EQ(config->database.connections, 10U);
     EXPECT_EQ(config->database.timeout_seconds, 5U);
+    EXPECT_EQ(config->auth.jwt_secret, test_jwt_secret);
+    EXPECT_EQ(config->auth.access_token_ttl_seconds, 900U);
+    EXPECT_EQ(config->auth.refresh_token_ttl_seconds, 2592000U);
 }
 
 TEST(ConfigLoaderTest, AcceptsZeroThreadsForAutomaticSelection) {
@@ -226,6 +265,54 @@ TEST(ConfigLoaderTest, RejectsInvalidDatabaseTimeoutValues) {
         ASSERT_FALSE(config.has_value());
         EXPECT_EQ(config.error().key, "NEXCART_DB_TIMEOUT_SECONDS");
         EXPECT_EQ(config.error().message, "must be an integer between 1 and 300");
+    }
+}
+
+TEST(ConfigLoaderTest, RequiresJwtSecret) {
+    const auto missing_config = load_config(make_reader({}, true, false));
+    ASSERT_FALSE(missing_config.has_value());
+    EXPECT_EQ(missing_config.error().key, jwt_secret_key);
+    EXPECT_EQ(missing_config.error().message, "is required and must not be empty");
+
+    const auto empty_config = load_config(make_reader({{jwt_secret_key, ""}}, true, false));
+    ASSERT_FALSE(empty_config.has_value());
+    EXPECT_EQ(empty_config.error().key, jwt_secret_key);
+    EXPECT_EQ(empty_config.error().message, "is required and must not be empty");
+}
+
+TEST(ConfigLoaderTest, RejectsInvalidJwtSecretValues) {
+    const std::string too_short(31, 's');
+    const std::string too_long(257, 's');
+    const std::vector<std::string> values{too_short, too_long, "secret with whitespace inside value", "secret\nvalue"};
+    for (const std::string& value : values) {
+        SCOPED_TRACE(value);
+        const auto config = load_config(make_reader({{jwt_secret_key, value}}, true, false));
+
+        ASSERT_FALSE(config.has_value());
+        EXPECT_EQ(config.error().key, jwt_secret_key);
+        EXPECT_EQ(config.error().message, "must be 32 to 256 characters without whitespace or control characters");
+    }
+}
+
+TEST(ConfigLoaderTest, RejectsInvalidAccessTokenTtlValues) {
+    for (const std::string value : {"abc", "59", "86401", "900s", "-1"}) {
+        SCOPED_TRACE(value);
+        const auto config = load_config(make_reader({{"NEXCART_JWT_ACCESS_TTL_SECONDS", value}}));
+
+        ASSERT_FALSE(config.has_value());
+        EXPECT_EQ(config.error().key, "NEXCART_JWT_ACCESS_TTL_SECONDS");
+        EXPECT_EQ(config.error().message, "must be an integer between 60 and 86400");
+    }
+}
+
+TEST(ConfigLoaderTest, RejectsInvalidRefreshTokenTtlValues) {
+    for (const std::string value : {"abc", "299", "31536001", "86400s", "-1"}) {
+        SCOPED_TRACE(value);
+        const auto config = load_config(make_reader({{"NEXCART_REFRESH_TOKEN_TTL_SECONDS", value}}));
+
+        ASSERT_FALSE(config.has_value());
+        EXPECT_EQ(config.error().key, "NEXCART_REFRESH_TOKEN_TTL_SECONDS");
+        EXPECT_EQ(config.error().message, "must be an integer between 300 and 31536000");
     }
 }
 

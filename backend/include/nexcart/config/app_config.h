@@ -22,9 +22,16 @@ struct DatabaseConfig {
     std::uint32_t timeout_seconds{5};
 };
 
+struct AuthConfig {
+    std::string jwt_secret;
+    std::uint32_t access_token_ttl_seconds{900};
+    std::uint32_t refresh_token_ttl_seconds{2592000};
+};
+
 struct AppConfig {
     ServerConfig server;
     DatabaseConfig database;
+    AuthConfig auth;
 };
 
 }

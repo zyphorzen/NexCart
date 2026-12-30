@@ -142,7 +142,21 @@ When the database check fails or times out, the endpoint returns `503` with the 
 - Protected endpoints require `Authorization: Bearer <access_token>`.
 - Missing, malformed, invalid, or expired credentials return `401` with `unauthorized`.
 - Authenticated requests without sufficient permission return `403` with `forbidden`.
-- Authentication and authorization are introduced in Phases 06 and 07.
+- Authorization rules and role permissions are introduced in Phase 07.
+
+### Authentication Endpoints
+
+| Method | Path                    | Authentication | Success            | Purpose                                      |
+| ------ | ----------------------- | -------------- | ------------------ | -------------------------------------------- |
+| `POST` | `/api/v1/auth/register` | Public         | `201 Created`      | Create a customer account and start a session |
+| `POST` | `/api/v1/auth/login`    | Public         | `200 OK`           | Authenticate with email and password          |
+| `POST` | `/api/v1/auth/refresh`  | Public         | `200 OK`           | Rotate a refresh token and issue a new session |
+| `POST` | `/api/v1/auth/logout`   | Bearer token   | `204 No Content`   | Revoke a refresh token for the current user   |
+| `GET`  | `/api/v1/auth/me`       | Bearer token   | `200 OK`           | Return the authenticated user                 |
+
+Registration accepts `email`, `password`, and `full_name`, with an optional `phone`. Registration and login return the user alongside `token_type`, `access_token`, `refresh_token`, and `expires_in` in `data`. Refresh accepts `refresh_token` and returns the new token fields in `data`. Refresh tokens are single-use: rotating a token revokes the previous token, and reusing or presenting an expired token returns `401` with `unauthorized`.
+
+User objects contain `id`, `email`, `full_name`, `phone`, `role`, `is_active`, `email_verified_at`, `created_at`, and `updated_at`, and never include password hashes. Duplicate registration returns `409` with `conflict`. Failed login for unknown, inactive, or mismatched accounts returns `401` with `unauthorized` and the message `Invalid email or password.`. Invalid request fields return `422` with `validation_failed` and field-level details, while malformed JSON returns `400` with `bad_request`. Logout requires a bearer access token and a `refresh_token` in the request body; it revokes only a token owned by the authenticated user and responds with an empty `204` body.
 
 ## Compatibility
 

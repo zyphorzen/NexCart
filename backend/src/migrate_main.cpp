@@ -17,15 +17,16 @@ int main(int argc, char* argv[]) {
         return EXIT_FAILURE;
     }
 
-    const auto config = nexcart::config::load_config();
-    if (!config.has_value()) {
-        std::cerr << "Invalid configuration for " << config.error().key << ": " << config.error().message << '\n';
+    const auto database_config = nexcart::config::load_database_config();
+    if (!database_config.has_value()) {
+        std::cerr << "Invalid configuration for " << database_config.error().key << ": "
+                  << database_config.error().message << '\n';
         return EXIT_FAILURE;
     }
 
     try {
         auto client = drogon::orm::DbClient::newMysqlClient(
-            nexcart::infrastructure::database::make_connection_info(config->database), 1);
+            nexcart::infrastructure::database::make_connection_info(*database_config), 1);
         const auto report =
             nexcart::infrastructure::database::apply_migrations(*client, std::filesystem::path{argv[1]});
         if (!report.has_value()) {

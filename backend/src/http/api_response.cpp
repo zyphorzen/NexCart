@@ -133,4 +133,10 @@ drogon::HttpResponsePtr framework_error_response(drogon::HttpStatusCode status) 
     return error_response(error_code_for_status(status));
 }
 
+drogon::HttpResponsePtr no_content_response() {
+    auto response = drogon::HttpResponse::newHttpResponse();
+    response->setStatusCode(drogon::k204NoContent);
+    return response;
+}
+
 }
