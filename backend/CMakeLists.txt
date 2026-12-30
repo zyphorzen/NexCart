@@ -23,12 +23,18 @@ endfunction()
 
 add_library(nexcart_core STATIC
     src/application/auth/auth_service.cpp
+    src/application/authorization/authorization_service.cpp
     src/config/config_loader.cpp
     src/core/error.cpp
+    src/domain/authorization/permission.cpp
+    src/domain/authorization/permission_policy.cpp
+    src/domain/authorization/role.cpp
     src/http/api_response.cpp
     src/http/auth_context.cpp
     src/http/auth_controller.cpp
     src/http/auth_middleware.cpp
+    src/http/authorization_controller.cpp
+    src/http/authorization_middleware.cpp
     src/http/error_handler.cpp
     src/http/health_controller.cpp
     src/infrastructure/database/migration_runner.cpp
@@ -57,6 +63,9 @@ if(BUILD_TESTING)
     add_executable(nexcart_unit_tests
         tests/unit/api_response_test.cpp
         tests/unit/auth_service_test.cpp
+        tests/unit/authorization_middleware_test.cpp
+        tests/unit/authorization_policy_test.cpp
+        tests/unit/authorization_service_test.cpp
         tests/unit/config_loader_test.cpp
         tests/unit/jwt_token_service_test.cpp
         tests/unit/migration_runner_test.cpp
@@ -79,8 +88,13 @@ if(BUILD_TESTING)
         NAME backend_error_envelope_smoke
         COMMAND "${CMAKE_CURRENT_SOURCE_DIR}/tests/api_error_smoke_test.sh" "$<TARGET_FILE:nexcart_backend>"
     )
+    add_test(
+        NAME backend_authorization_smoke
+        COMMAND "${CMAKE_CURRENT_SOURCE_DIR}/tests/authorization_smoke_test.sh" "$<TARGET_FILE:nexcart_backend>"
+    )
 
     set_tests_properties(backend_unit_tests PROPERTIES TIMEOUT 30)
     set_tests_properties(backend_startup_smoke PROPERTIES TIMEOUT 15)
     set_tests_properties(backend_error_envelope_smoke PROPERTIES TIMEOUT 15)
+    set_tests_properties(backend_authorization_smoke PROPERTIES TIMEOUT 15)
 endif()

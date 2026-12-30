@@ -142,7 +142,42 @@ When the database check fails or times out, the endpoint returns `503` with the 
 - Protected endpoints require `Authorization: Bearer <access_token>`.
 - Missing, malformed, invalid, or expired credentials return `401` with `unauthorized`.
 - Authenticated requests without sufficient permission return `403` with `forbidden`.
-- Authorization rules and role permissions are introduced in Phase 07.
+- Roles and permissions are defined centrally and enforced by route middleware and application services. Each account has exactly one role: `customer` or `admin`.
+
+| Role       | Permissions                                                                                                                                                |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `customer` | `access_customer_area`, `manage_own_profile`, `manage_own_addresses`, `manage_own_cart`, `place_orders`, `view_own_orders`                                |
+| `admin`    | `access_admin_area`, `manage_users`, `manage_categories`, `manage_products`, `manage_inventory`, `manage_orders`, `manage_payments`, `view_analytics`      |
+
+### Protected Authorization Endpoints
+
+| Method | Path                       | Authentication | Success       | Purpose                                              |
+| ------ | -------------------------- | -------------- | ------------- | ---------------------------------------------------- |
+| `GET`  | `/api/v1/admin/access`     | Admin bearer   | `200 OK`      | Verify administrative access and list permissions    |
+| `GET`  | `/api/v1/customer/access`  | Customer bearer| `200 OK`      | Verify customer access and list permissions          |
+
+Successful responses return the effective role and its permission names:
+
+```json
+{
+  "success": true,
+  "data": {
+    "role": "admin",
+    "permissions": [
+      "access_admin_area",
+      "manage_users",
+      "manage_categories",
+      "manage_products",
+      "manage_inventory",
+      "manage_orders",
+      "manage_payments",
+      "view_analytics"
+    ]
+  }
+}
+```
+
+A missing or invalid token returns `401` with `unauthorized`, while a valid token for the other role returns `403` with `forbidden`. New protected resources add their required permissions to the central policy rather than duplicating role checks in controllers.
 
 ### Authentication Endpoints
 

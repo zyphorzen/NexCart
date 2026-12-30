@@ -100,7 +100,7 @@ Modules coordinate through explicit application service interfaces instead of in
 - Expected failures use `nexcart::core::AppError` with a stable `ErrorCode`. The HTTP layer maps errors to status codes and the standard error envelope. Framework errors and uncaught exceptions use the same envelope, and unexpected exception details are logged without being returned to clients.
 - API envelopes, error codes, and status mappings are specified in [API Conventions](api-conventions.md).
 - Authentication uses Argon2id password hashes, signed HS256 JWT access tokens, and SHA-256 hashed refresh tokens with rotation and revocation stored in MySQL.
-- Authorization is enforced in the application layer rather than only at routes.
+- Authorization uses role-based access control with `customer` and `admin` roles and a central domain permission policy. It is enforced by route middleware and application services rather than only at routes, returning `403` with the `forbidden` code when a role lacks a required permission.
 - Logging is structured and never records passwords, tokens, or other sensitive values.
 - Database access is parameterized through the ORM or prepared statements.
 

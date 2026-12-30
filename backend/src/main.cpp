@@ -7,9 +7,12 @@
 #include <drogon/orm/DbClient.h>
 
 #include "nexcart/application/auth/auth_service.h"
+#include "nexcart/application/authorization/authorization_service.h"
 #include "nexcart/config/config_loader.h"
 #include "nexcart/http/auth_controller.h"
 #include "nexcart/http/auth_middleware.h"
+#include "nexcart/http/authorization_controller.h"
+#include "nexcart/http/authorization_middleware.h"
 #include "nexcart/http/error_handler.h"
 #include "nexcart/http/health_controller.h"
 #include "nexcart/infrastructure/database/mysql_connection.h"
@@ -44,10 +47,14 @@ int main() {
         std::chrono::seconds{auth.refresh_token_ttl_seconds});
     auto auth_service = std::make_shared<nexcart::application::auth::AuthService>(
         *user_repository, *refresh_token_repository, *password_hasher, *token_service);
+    auto authorization_service = std::make_shared<nexcart::application::authorization::AuthorizationService>();
 
     app.registerMiddleware(std::make_shared<nexcart::http::AuthMiddleware>(token_service));
+    app.registerMiddleware(std::make_shared<nexcart::http::AdminAuthorizationMiddleware>(authorization_service));
+    app.registerMiddleware(std::make_shared<nexcart::http::CustomerAuthorizationMiddleware>(authorization_service));
     app.registerController(std::make_shared<nexcart::http::HealthController>());
     app.registerController(std::make_shared<nexcart::http::AuthController>(auth_service));
+    app.registerController(std::make_shared<nexcart::http::AuthorizationController>(authorization_service));
 
     LOG_INFO << "Configured MySQL database " << database.name << " at " << database.host << ':' << database.port;
     LOG_INFO << "Starting NexCart backend on " << server.host << ':' << server.port;

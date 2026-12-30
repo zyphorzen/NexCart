@@ -4,7 +4,7 @@ NexCart is an omnichannel e-commerce platform for discovering, purchasing, and m
 
 ## Current Status
 
-Phase 06 — Authentication is complete. The backend now supports customer registration, login, Argon2id password hashing, HS256 JWT access tokens, hashed and rotating refresh tokens stored in MySQL, logout, and bearer authentication middleware. The `refresh_tokens` migration applies through `nexcart_migrate`, and the authentication flows are covered by unit tests and database-backed verification against MySQL 8.4. Role-based authorization and user management APIs build on this foundation in Phases 07 and 08.
+Phase 07 — Authorization is complete. The backend combines customer registration, login, Argon2id password hashing, HS256 JWT access tokens, hashed and rotating refresh tokens stored in MySQL, logout, and bearer authentication with role-based access control for the `customer` and `admin` roles. A central domain permission policy maps each role to its capabilities, and authorization is enforced by both route middleware and application services so insufficient permissions return the standard `403 forbidden` envelope. Protected authorization probe endpoints live under `/api/v1/admin/access` and `/api/v1/customer/access`, and the authorization rules are covered by unit tests and HTTP smoke tests. User management APIs build on this foundation in Phase 08.
 
 ## Platform Components
 
@@ -151,7 +151,7 @@ Authentication settings are validated at startup as well:
 | `NEXCART_JWT_ACCESS_TTL_SECONDS`    | `900`     | Integer from `60` to `86400`                                      |
 | `NEXCART_REFRESH_TOKEN_TTL_SECONDS` | `2592000` | Integer from `300` to `31536000`                                  |
 
-Empty optional values are treated as unset and use defaults. `GET /api/v1/health` reports database connectivity. Authentication routes live under `/api/v1/auth` as documented in [API Conventions](docs/api-conventions.md); unmatched requests receive the standard JSON `not_found` error envelope.
+Empty optional values are treated as unset and use defaults. `GET /api/v1/health` reports database connectivity. Authentication routes live under `/api/v1/auth` and role-protected authorization routes live under `/api/v1/admin/access` and `/api/v1/customer/access`, as documented in [API Conventions](docs/api-conventions.md); unmatched requests receive the standard JSON `not_found` error envelope.
 
 ### Database and Migrations
 
