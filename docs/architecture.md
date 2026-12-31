@@ -144,6 +144,7 @@ The customer application and admin dashboard are independent React, TypeScript, 
 - Server state is owned by the backend; frontend stores do not become a second source of truth.
 - The API client centralizes base URL configuration, authentication headers, error normalization, and token refresh behavior.
 - The customer application is mobile-first and verified on Android viewport sizes. The admin dashboard is designed for desktop workflows.
+- The customer application foundation from Phase 15 provides strict TypeScript, Vite build tooling, Tailwind CSS, React Router, a centralized typed API client with envelope and error handling, and Vitest coverage.
 - The customer application becomes an installable PWA in Phase 26.
 
 ## Deployment Topology

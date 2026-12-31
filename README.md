@@ -2,7 +2,7 @@
 
 NexCart is an omnichannel e-commerce platform for discovering, purchasing, and managing products across customer and administrative experiences. It is organized as a modular monolith with a modern C++ backend, relational MySQL storage, Redis-backed supporting services, and dedicated React applications for customers and administrators.
 
-## Current Status
+Phase 15 — Customer Frontend Foundation is complete. The customer application under `frontend/customer` now runs on React, TypeScript in strict mode, Vite, and Tailwind CSS with a mobile-first layout, client-side routing, and a centralized typed API client that handles success and error envelopes, bearer tokens, authentication errors, and request cancellation. The foundation includes a responsive home page with an accessible backend health status card, a not-found route, and Vitest coverage for the API client and status card, building on the identity, authorization, user, category, catalog, inventory, cart, order, and payment foundations from earlier phases.
 
 Phase 14 — Payment Foundation is complete. Payment records are stored in MySQL with idempotency keys, provider references, status tracking, and fixed-precision amounts. Customers initiate, list, inspect, verify, and cancel payments for their own pending orders under `/api/v1/payments`, while administrators list, inspect, and verify payments under `/api/v1/admin/payments` with `manage_payments` permission. A provider abstraction with a deterministic mock provider handles initiation and verification, and payment creation and status changes run inside row-locked transactions that reconcile against recorded payment state, building on the identity, authorization, user, category, catalog, inventory, cart, and order foundations from earlier phases.
 
@@ -77,6 +77,23 @@ Phase 14 — Payment Foundation is complete. Payment records are stored in MySQL
 ├── frontend/
 │   ├── admin/
 │   └── customer/
+│       ├── public/
+│       ├── src/
+│       │   ├── api/
+│       │   ├── app/
+│       │   ├── components/
+│       │   ├── config/
+│       │   ├── hooks/
+│       │   ├── pages/
+│       │   ├── styles/
+│       │   ├── test/
+│       │   └── main.tsx
+│       ├── .env.example
+│       ├── eslint.config.js
+│       ├── index.html
+│       ├── package.json
+│       ├── tsconfig.json
+│       └── vite.config.ts
 ├── infra/
 │   ├── docker/
 │   └── nginx/
@@ -180,4 +197,27 @@ After the backend is running, database connectivity can be verified with:
 curl http://127.0.0.1:8080/api/v1/health
 ```
 
-Frontend tooling is introduced in Phase 15 and Phase 20, and containerized orchestration in Phase 30.
+### Customer Frontend
+
+Prerequisites: Node.js 22 or newer and npm.
+
+The customer application lives in `frontend/customer` and uses React, TypeScript, Vite, and Tailwind CSS. API access goes through the centralized client in `src/api`, while routes, layout, hooks, and pages live under `src/app`, `src/components`, `src/hooks`, and `src/pages`. During development, Vite proxies `/api` requests to `http://127.0.0.1:8080`.
+
+```bash
+cd frontend/customer
+npm install
+npm run dev
+```
+
+Run the frontend validation gates with:
+
+```bash
+npm run typecheck
+npm run lint
+npm test
+npm run build
+```
+
+`VITE_API_BASE_URL` configures the API base URL and defaults to `/api/v1`, as shown in `frontend/customer/.env.example`.
+
+Admin dashboard tooling is introduced in Phase 20, and containerized orchestration in Phase 30.

@@ -71,7 +71,7 @@ Compiler warnings are treated as errors by default for backend targets. Linting 
 - Accessibility is required: semantic elements, keyboard navigation, visible focus states, labels for inputs, and sufficient color contrast.
 - The customer interface is mobile-first and verified at Android viewport sizes. The admin interface targets desktop workflows and remains usable on smaller screens.
 
-Frontend tooling is configured in Phase 15 for the customer application and Phase 20 for the admin dashboard.
+Customer frontend tooling (Vite, TypeScript, ESLint, Tailwind CSS, and Vitest) is configured in Phase 15, and admin dashboard tooling is configured in Phase 20.
 
 ## API Conventions
 
