@@ -13,7 +13,7 @@ TEST(SchemaMigrationsTest, LoadsSchemaMigrationsInOrder) {
     const auto migrations = load_migrations(NEXCART_MIGRATIONS_DIR);
 
     ASSERT_TRUE(migrations.has_value()) << migrations.error().message;
-    ASSERT_EQ(migrations->size(), 13U);
+    ASSERT_EQ(migrations->size(), 15U);
     EXPECT_EQ((*migrations)[0].version, "0001_create_roles_table");
     EXPECT_EQ((*migrations)[1].version, "0002_create_users_table");
     EXPECT_EQ((*migrations)[2].version, "0003_create_addresses_table");
@@ -27,13 +27,15 @@ TEST(SchemaMigrationsTest, LoadsSchemaMigrationsInOrder) {
     EXPECT_EQ((*migrations)[10].version, "0011_seed_inventory_items");
     EXPECT_EQ((*migrations)[11].version, "0012_create_carts_table");
     EXPECT_EQ((*migrations)[12].version, "0013_create_cart_items_table");
+    EXPECT_EQ((*migrations)[13].version, "0014_create_orders_table");
+    EXPECT_EQ((*migrations)[14].version, "0015_create_order_items_table");
 }
 
 TEST(SchemaMigrationsTest, DefinesIdentityCatalogAndCategoryConstraints) {
     const auto migrations = load_migrations(NEXCART_MIGRATIONS_DIR);
 
     ASSERT_TRUE(migrations.has_value()) << migrations.error().message;
-    ASSERT_EQ(migrations->size(), 13U);
+    ASSERT_EQ(migrations->size(), 15U);
 
     const auto role_statements = split_sql_statements((*migrations)[0].sql);
     ASSERT_EQ(role_statements.size(), 1U);
@@ -165,6 +167,36 @@ TEST(SchemaMigrationsTest, DefinesIdentityCatalogAndCategoryConstraints) {
               std::string::npos);
     EXPECT_NE(cart_item_statements[0].find("INDEX idx_cart_items_cart_id (cart_id)"), std::string::npos);
     EXPECT_NE(cart_item_statements[0].find("INDEX idx_cart_items_product_id (product_id)"), std::string::npos);
+
+    const auto order_statements = split_sql_statements((*migrations)[13].sql);
+    ASSERT_EQ(order_statements.size(), 1U);
+    EXPECT_NE(order_statements[0].find("CREATE TABLE orders"), std::string::npos);
+    EXPECT_NE(order_statements[0].find("CONSTRAINT fk_orders_user_id FOREIGN KEY (user_id) REFERENCES users (id) "
+                                       "ON DELETE RESTRICT ON UPDATE CASCADE"),
+              std::string::npos);
+    EXPECT_NE(order_statements[0].find("CONSTRAINT chk_orders_status_valid CHECK (status IN ('pending', "
+                                       "'confirmed', 'processing', 'shipped', 'delivered', 'cancelled'))"),
+              std::string::npos);
+    EXPECT_NE(order_statements[0].find("INDEX idx_orders_user_id (user_id)"), std::string::npos);
+    EXPECT_NE(order_statements[0].find("INDEX idx_orders_status (status)"), std::string::npos);
+    EXPECT_NE(order_statements[0].find("INDEX idx_orders_created_at (created_at)"), std::string::npos);
+
+    const auto order_item_statements = split_sql_statements((*migrations)[14].sql);
+    ASSERT_EQ(order_item_statements.size(), 1U);
+    EXPECT_NE(order_item_statements[0].find("CREATE TABLE order_items"), std::string::npos);
+    EXPECT_NE(order_item_statements[0].find("CONSTRAINT uq_order_items_order_product UNIQUE (order_id, product_id)"),
+              std::string::npos);
+    EXPECT_NE(order_item_statements[0].find("CONSTRAINT fk_order_items_order_id FOREIGN KEY (order_id) REFERENCES "
+                                            "orders (id) ON DELETE CASCADE ON UPDATE CASCADE"),
+              std::string::npos);
+    EXPECT_NE(order_item_statements[0].find("CONSTRAINT fk_order_items_product_id FOREIGN KEY (product_id) "
+                                            "REFERENCES products (id) ON DELETE RESTRICT ON UPDATE CASCADE"),
+              std::string::npos);
+    EXPECT_NE(order_item_statements[0].find("CONSTRAINT chk_order_items_line_total_matches "
+                                            "CHECK (line_total = unit_price * quantity)"),
+              std::string::npos);
+    EXPECT_NE(order_item_statements[0].find("INDEX idx_order_items_order_id (order_id)"), std::string::npos);
+    EXPECT_NE(order_item_statements[0].find("INDEX idx_order_items_product_id (product_id)"), std::string::npos);
 }
 
 TEST(SchemaMigrationsTest, MigrationFilesContainNoComments) {

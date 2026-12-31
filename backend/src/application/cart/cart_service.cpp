@@ -10,6 +10,7 @@
 #include <vector>
 
 #include "nexcart/core/error.h"
+#include "nexcart/core/money.h"
 #include "nexcart/domain/cart/cart.h"
 #include "nexcart/domain/products/product.h"
 
@@ -17,31 +18,11 @@ namespace nexcart::application::cart {
 namespace {
 
 std::uint64_t parse_price_cents(std::string_view price) {
-    const std::size_t dot = price.find('.');
-    const std::string_view integer_part = dot == std::string_view::npos ? price : price.substr(0, dot);
-    const std::string_view fractional_part =
-        dot == std::string_view::npos ? std::string_view{} : price.substr(dot + 1U);
-    if (integer_part.empty() || fractional_part.size() > 2U) {
+    const auto parsed = core::parse_money_cents(price);
+    if (!parsed.has_value()) {
         throw core::AppError(core::ErrorCode::internal_error);
     }
-    std::uint64_t cents = 0;
-    for (const char character : integer_part) {
-        if (character < '0' || character > '9') {
-            throw core::AppError(core::ErrorCode::internal_error);
-        }
-        cents = cents * 10U + static_cast<std::uint64_t>(character - '0');
-    }
-    cents *= 100U;
-    std::uint32_t fraction = 0;
-    for (std::size_t index = 0; index < fractional_part.size(); ++index) {
-        const char character = fractional_part[index];
-        if (character < '0' || character > '9') {
-            throw core::AppError(core::ErrorCode::internal_error);
-        }
-        const std::uint32_t digit = static_cast<std::uint32_t>(character - '0');
-        fraction += digit * (index == 0U ? 10U : 1U);
-    }
-    return cents + fraction;
+    return *parsed;
 }
 
 std::string format_cents_digits(std::string digits) {
@@ -53,7 +34,7 @@ std::string format_cents_digits(std::string digits) {
 }
 
 std::string format_cents(std::uint64_t cents) {
-    return format_cents_digits(std::to_string(cents));
+    return core::format_money_cents(cents);
 }
 
 std::string add_cents_digits(std::string_view left, std::string_view right) {

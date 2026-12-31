@@ -316,6 +316,37 @@ Adding an item requires `product_id` as a positive integer and accepts an option
 
 Updating an item requires `quantity` from `1` to `1000000` and returns the updated cart object. Removing an item returns an empty `204` body. Item updates and removals only affect items owned by the authenticated customer, so missing items or items belonging to another cart return `404` with `not_found`. Updating an item whose product is inactive returns `404` with `not_found`, and exceeding available stock returns `409` with `conflict`. Invalid path IDs return `422` with `validation_failed` and the `id` field, while invalid fields return field-level details under `validation_failed`.
 
+### Order Endpoints
+
+Customer order endpoints require a customer bearer token: placing and cancelling orders requires `place_orders`, while listing and viewing orders requires `view_own_orders`:
+
+| Method | Path                         | Authentication  | Success       | Purpose                                     |
+| ------ | ---------------------------- | --------------- | ------------- | ------------------------------------------- |
+| `POST` | `/api/v1/orders`             | Customer bearer | `201 Created` | Check out the authenticated customer's cart |
+| `GET`  | `/api/v1/orders`             | Customer bearer | `200 OK`      | List the authenticated customer's orders    |
+| `GET`  | `/api/v1/orders/{id}`        | Customer bearer | `200 OK`      | Return an owned order                       |
+| `POST` | `/api/v1/orders/{id}/cancel` | Customer bearer | `200 OK`      | Cancel an owned pending order               |
+
+Order objects contain `id`, `user_id`, `status`, `subtotal`, `total_amount`, `shipping_address`, `items`, `cancelled_at`, `created_at`, and `updated_at`. `shipping_address` contains `recipient_name`, `phone`, `address_line_1`, `address_line_2`, `city`, `state`, `postal_code`, and `country_code`, with `address_line_2` and `state` nullable. Order items contain `id`, `product_id`, `product_name`, `product_slug`, `product_sku`, `unit_price`, `quantity`, `line_total`, `created_at`, and `updated_at`. Monetary values are two-decimal strings, and order items preserve the product name, slug, SKU, and unit price at checkout time. `cancelled_at` is `null` unless the order is cancelled. Order statuses are `pending`, `confirmed`, `processing`, `shipped`, `delivered`, and `cancelled`; new orders start as `pending`.
+
+Creating an order requires `address_id` as a positive integer referencing an address owned by the authenticated customer, otherwise `404` with `not_found` is returned. Checkout requires a non-empty cart, active products, and sufficient available stock; unavailable products or insufficient stock return `409` with `conflict`. Checkout atomically creates the order and item snapshots, reserves stock for every item, and clears the cart inside one transaction. Snapshot prices, line totals, subtotal, and `total_amount` use two-decimal strings and reflect catalog prices at checkout time. Empty carts return `422` with `validation_failed` and the `cart` field, and invalid `address_id` values return the `address_id` field.
+
+Customer order listings return order objects in `data` with pagination metadata in `meta.pagination`. Supported query parameters are `page` (`1` to `1000000`, default `1`), `per_page` (`1` to `100`, default `20`), `status` (one of the six order statuses), `sort_by` (`created_at`, `updated_at`, or `total_amount`, default `created_at`), and `sort_order` (`asc` or `desc`, default `desc`). Listings and detail lookups only expose orders owned by the authenticated customer, so other orders return `404` with `not_found`. Invalid path IDs return `422` with `validation_failed` and the `id` field, and invalid query parameters return field-level details.
+
+Customers may cancel only their own `pending` orders through `POST /api/v1/orders/{id}/cancel`, which releases reserved stock and sets `cancelled_at`. Orders in other statuses return `409` with `conflict`.
+
+Administrative order endpoints require an admin bearer token with `manage_orders` permission:
+
+| Method  | Path                                  | Authentication | Success  | Purpose                                      |
+| ------- | ------------------------------------- | -------------- | -------- | -------------------------------------------- |
+| `GET`   | `/api/v1/admin/orders`                | Admin bearer   | `200 OK` | List all orders with pagination and filters  |
+| `GET`   | `/api/v1/admin/orders/{id}`           | Admin bearer   | `200 OK` | Return any order                             |
+| `PATCH` | `/api/v1/admin/orders/{id}/status`    | Admin bearer   | `200 OK` | Update an order's status                     |
+
+The administrative listing supports the same pagination, status, sorting, and ordering parameters as the customer listing plus `user_id` as a positive integer filter. It returns all matching order objects in `data` with pagination metadata in `meta.pagination`.
+
+`PATCH /api/v1/admin/orders/{id}/status` requires a `status` string and returns the updated order object. Allowed transitions are `pending` to `confirmed` or `cancelled`, `confirmed` to `processing` or `cancelled`, `processing` to `shipped` or `cancelled`, and `shipped` to `delivered`. Moving to `cancelled` releases reserved stock and sets `cancelled_at`. Invalid status values return `422` with `validation_failed` and the `status` field, while invalid transitions or transitions from `delivered` and `cancelled` return `409` with `conflict`.
+
 ## Compatibility
 
 - Error codes and envelope structure are part of the public API contract.

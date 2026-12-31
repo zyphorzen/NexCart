@@ -154,6 +154,24 @@ Relationships and constraints:
 - `uq_cart_items_cart_product` prevents duplicate product lines within a cart, so adding an existing product increments its quantity instead of creating a second row.
 - `chk_cart_items_quantity_positive` and `chk_cart_items_quantity_maximum` restrict quantities to the range `1` to `1000000`. Cart item writes lock the parent cart row inside transactions so concurrent additions cannot exceed available stock.
 
+## Order Schema
+
+Phase 13 adds the order tables in `backend/migrations`:
+
+| Migration                            | Purpose                                                                 |
+| ------------------------------------ | ----------------------------------------------------------------------- |
+| `0014_create_orders_table.sql`       | Creates `orders` with status, totals, and shipping address snapshot     |
+| `0015_create_order_items_table.sql`  | Creates `order_items` with product detail and pricing snapshots         |
+
+Relationships and constraints:
+
+- `orders.user_id` references `users.id` with `ON DELETE RESTRICT` and `ON UPDATE CASCADE`, indexed by `idx_orders_user_id`. Orders preserve historical ownership and cannot be orphaned by account deletion.
+- `orders.status` is restricted by `chk_orders_status_valid` to `pending`, `confirmed`, `processing`, `shipped`, `delivered`, or `cancelled`, and is indexed by `idx_orders_status` for filtered listings. `idx_orders_created_at` supports chronological order history queries.
+- Order monetary fields use `DECIMAL(18,2)` with non-negative check constraints. `unit_price` stores the catalog price at checkout time, and `line_total` is constrained to equal `unit_price * quantity` with a quantity range of `1` to `1000000`.
+- Shipping address fields are snapshotted onto the order so later address edits or deletions do not alter historical order records.
+- `order_items.order_id` references `orders.id` with `ON DELETE CASCADE` and `ON UPDATE CASCADE`, indexed by `idx_order_items_order_id`. `order_items.product_id` references `products.id` with `ON DELETE RESTRICT` and `ON UPDATE CASCADE`, indexed by `idx_order_items_product_id`, preserving product history and preventing deletion of ordered products.
+- `uq_order_items_order_product` ensures each order contains at most one line per product. Order creation, cart clearing, and stock reservation execute inside a single row-locked transaction, and cancellation releases previously reserved stock inside a row-locked transaction.
+
 ## Migrations
 
 Migration files live in `backend/migrations` and follow the `NNNN_description.sql` naming convention. The project-level rules are documented in `backend/migrations/README.md`. The `nexcart_migrate` executable applies pending migrations and tracks them in the `schema_migrations` table.

@@ -27,20 +27,25 @@ add_library(nexcart_core STATIC
     src/application/cart/cart_service.cpp
     src/application/categories/category_service.cpp
     src/application/inventory/inventory_service.cpp
+    src/application/orders/order_service.cpp
     src/application/products/product_service.cpp
     src/application/users/user_service.cpp
     src/config/config_loader.cpp
     src/core/error.cpp
+    src/core/money.cpp
     src/core/validation.cpp
     src/domain/authorization/permission.cpp
     src/domain/authorization/permission_policy.cpp
     src/domain/authorization/role.cpp
     src/domain/categories/category_query.cpp
     src/domain/inventory/inventory_query.cpp
+    src/domain/orders/order.cpp
+    src/domain/orders/order_query.cpp
     src/domain/products/product_query.cpp
     src/domain/users/user_query.cpp
     src/http/admin_category_controller.cpp
     src/http/admin_inventory_controller.cpp
+    src/http/admin_order_controller.cpp
     src/http/admin_product_controller.cpp
     src/http/admin_user_controller.cpp
     src/http/api_response.cpp
@@ -56,6 +61,8 @@ add_library(nexcart_core STATIC
     src/http/error_handler.cpp
     src/http/health_controller.cpp
     src/http/inventory_payload.cpp
+    src/http/order_controller.cpp
+    src/http/order_payload.cpp
     src/http/payload_helpers.cpp
     src/http/product_controller.cpp
     src/http/product_payload.cpp
@@ -66,6 +73,7 @@ add_library(nexcart_core STATIC
     src/infrastructure/mysql/mysql_cart_repository.cpp
     src/infrastructure/mysql/mysql_category_repository.cpp
     src/infrastructure/mysql/mysql_inventory_repository.cpp
+    src/infrastructure/mysql/mysql_order_repository.cpp
     src/infrastructure/mysql/mysql_product_repository.cpp
     src/infrastructure/mysql/mysql_refresh_token_repository.cpp
     src/infrastructure/mysql/mysql_user_repository.cpp
@@ -106,6 +114,9 @@ if(BUILD_TESTING)
         tests/unit/jwt_token_service_test.cpp
         tests/unit/migration_runner_test.cpp
         tests/unit/mysql_connection_test.cpp
+        tests/unit/order_payload_test.cpp
+        tests/unit/order_query_test.cpp
+        tests/unit/order_service_test.cpp
         tests/unit/password_hasher_test.cpp
         tests/unit/product_payload_test.cpp
         tests/unit/product_query_test.cpp

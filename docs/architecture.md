@@ -117,7 +117,7 @@ Key data rules:
 - Product catalog records store prices as `DECIMAL(12,2)`, reference categories with restrictive deletes, and keep ordered images in a child table that cascades with the product.
 - Inventory items maintain per-product on-hand and reserved quantities with low-stock thresholds and cascade with the product, while inventory adjustments record a transactional audit history of signed stock changes.
 - Each user owns at most one persistent cart with unique product lines, quantities restricted to `1` through `1000000`, and line totals and subtotals calculated from current catalog prices and inventory availability.
-- Order records preserve the price and product information required for historical accuracy.
+- Order records preserve the price, product, and shipping address information required for historical accuracy, while checkout creates orders, reserves stock, and clears the cart inside one locked transaction and cancellation releases reserved stock. Order statuses follow an explicit transition policy from `pending` through `confirmed`, `processing`, `shipped`, and `delivered` or `cancelled`.
 - Payment operations are idempotent and reconciled against recorded payment state.
 - Timestamps are stored in UTC.
 - Referential integrity is enforced by the database in addition to application validation.
