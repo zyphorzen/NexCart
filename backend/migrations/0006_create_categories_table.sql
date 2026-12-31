@@ -14,7 +14,6 @@ CREATE TABLE categories (
     CONSTRAINT chk_categories_name_not_empty CHECK (CHAR_LENGTH(TRIM(name)) > 0),
     CONSTRAINT chk_categories_slug_not_empty CHECK (CHAR_LENGTH(TRIM(slug)) > 0),
     CONSTRAINT chk_categories_is_active CHECK (is_active IN (0, 1)),
-    CONSTRAINT chk_categories_not_self_parent CHECK (parent_id IS NULL OR parent_id <> id),
     INDEX idx_categories_parent_id (parent_id),
     INDEX idx_categories_is_active (is_active)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;

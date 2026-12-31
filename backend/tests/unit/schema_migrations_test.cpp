@@ -83,9 +83,7 @@ TEST(SchemaMigrationsTest, DefinesIdentityCatalogAndCategoryConstraints) {
     EXPECT_NE(category_statements[0].find("CONSTRAINT fk_categories_parent_id FOREIGN KEY (parent_id) REFERENCES "
                                           "categories (id) ON DELETE RESTRICT ON UPDATE CASCADE"),
               std::string::npos);
-    EXPECT_NE(category_statements[0].find("CONSTRAINT chk_categories_not_self_parent CHECK (parent_id IS NULL OR "
-                                          "parent_id <> id)"),
-              std::string::npos);
+    EXPECT_EQ(category_statements[0].find("chk_categories_not_self_parent"), std::string::npos);
     EXPECT_NE(category_statements[0].find("INDEX idx_categories_parent_id (parent_id)"), std::string::npos);
     EXPECT_NE(category_statements[0].find("INDEX idx_categories_is_active (is_active)"), std::string::npos);
 
