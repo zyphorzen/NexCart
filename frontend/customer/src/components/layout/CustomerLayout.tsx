@@ -1,6 +1,11 @@
-import { Link, Outlet } from "react-router-dom";
+import { Link, NavLink, Outlet } from "react-router-dom";
+
+import { useAuth } from "../../auth/useAuth";
+import { LogoutButton } from "../auth/LogoutButton";
 
 export function CustomerLayout() {
+  const { status, user } = useAuth();
+
   return (
     <div className="flex min-h-screen flex-col">
       <a
@@ -11,7 +16,7 @@ export function CustomerLayout() {
       </a>
 
       <header className="border-b border-slate-200 bg-white/90 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-4 sm:px-6 lg:px-8">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-6 lg:px-8">
           <Link to="/" className="inline-flex items-center gap-3 rounded-lg">
             <span
               aria-hidden="true"
@@ -21,9 +26,51 @@ export function CustomerLayout() {
             </span>
             <span className="text-lg font-semibold tracking-tight text-slate-900">NexCart</span>
           </Link>
-          <span className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-medium text-slate-600">
-            Customer storefront
-          </span>
+
+          <div className="flex items-center gap-3">
+            <span className="hidden rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-medium text-slate-600 md:inline-flex">
+              Customer storefront
+            </span>
+
+            <nav aria-label="Account" className="flex items-center gap-2 sm:gap-3">
+              {status === "initializing" && (
+                <span aria-live="polite" className="text-sm text-slate-500">
+                  Loading account...
+                </span>
+              )}
+              {status === "authenticated" && user !== null && (
+                <>
+                  <NavLink
+                    to="/account"
+                    className={({ isActive }) =>
+                      `max-w-40 truncate rounded-lg px-3 py-2 text-sm font-medium transition-colors sm:max-w-52 ${
+                        isActive ? "bg-brand-50 text-brand-700" : "text-slate-700 hover:bg-slate-100"
+                      }`
+                    }
+                  >
+                    {user.full_name}
+                  </NavLink>
+                  <LogoutButton variant="header" />
+                </>
+              )}
+              {status === "unauthenticated" && (
+                <>
+                  <Link
+                    to="/login"
+                    className="rounded-lg px-3 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100"
+                  >
+                    Sign in
+                  </Link>
+                  <Link
+                    to="/register"
+                    className="rounded-lg bg-brand-600 px-3 py-2 text-sm font-medium text-white transition-colors hover:bg-brand-700"
+                  >
+                    Create account
+                  </Link>
+                </>
+              )}
+            </nav>
+          </div>
         </div>
       </header>
 

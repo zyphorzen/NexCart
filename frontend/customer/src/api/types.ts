@@ -35,3 +35,40 @@ export interface HealthStatus {
   status: string;
   database: string;
 }
+
+export type UserRole = "customer" | "admin";
+
+export interface User {
+  id: number;
+  email: string;
+  full_name: string;
+  phone: string | null;
+  role: UserRole;
+  is_active: boolean;
+  email_verified_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface AuthTokens {
+  token_type: string;
+  access_token: string;
+  refresh_token: string;
+  expires_in: number;
+}
+
+export interface AuthSession extends AuthTokens {
+  user: User;
+}
+
+export interface RegisterInput {
+  email: string;
+  password: string;
+  full_name: string;
+  phone?: string;
+}
+
+export interface LoginInput {
+  email: string;
+  password: string;
+}

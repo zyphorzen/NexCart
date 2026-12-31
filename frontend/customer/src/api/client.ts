@@ -9,9 +9,13 @@ export interface RequestOptions {
   query?: Readonly<Record<string, QueryValue>>;
   signal?: AbortSignal;
   headers?: Readonly<Record<string, string>>;
+  skipAuth?: boolean;
+  skipAuthRefresh?: boolean;
 }
 
 export type AccessTokenProvider = () => string | null;
+export type TokenRefreshHandler = () => Promise<string | null>;
+export type AuthenticationFailureHandler = () => void;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -87,6 +91,9 @@ function appendQuery(url: string, query: Readonly<Record<string, QueryValue>> | 
 export class ApiClient {
   private readonly baseUrl: string;
   private accessTokenProvider: AccessTokenProvider | null = null;
+  private tokenRefreshHandler: TokenRefreshHandler | null = null;
+  private authenticationFailureHandler: AuthenticationFailureHandler | null = null;
+  private refreshPromise: Promise<string | null> | null = null;
 
   constructor(baseUrl: string) {
     const normalizedBase = baseUrl.trim().replace(/\/+$/u, "");
@@ -100,15 +107,109 @@ export class ApiClient {
     this.accessTokenProvider = provider;
   }
 
+  setTokenRefreshHandler(handler: TokenRefreshHandler | null): void {
+    this.tokenRefreshHandler = handler;
+  }
+
+  setAuthenticationFailureHandler(handler: AuthenticationFailureHandler | null): void {
+    this.authenticationFailureHandler = handler;
+  }
+
   async request<T>(path: string, options: RequestOptions = {}): Promise<ApiResponse<T>> {
     const url = appendQuery(joinUrl(this.baseUrl, path), options.query);
+    const accessToken =
+      options.skipAuth === true ? null : (this.accessTokenProvider?.() ?? null);
+    let response = await this.sendRequest(url, options, accessToken);
+
+    if (
+      response.status === 401 &&
+      options.skipAuth !== true &&
+      options.skipAuthRefresh !== true &&
+      accessToken !== null &&
+      accessToken.length > 0
+    ) {
+      const refreshedToken = await this.refreshAccessToken();
+      if (refreshedToken !== null) {
+        response = await this.sendRequest(url, options, refreshedToken);
+        if (response.status === 401) {
+          this.authenticationFailureHandler?.();
+        }
+      }
+    }
+
+    return this.parseResponse<T>(response);
+  }
+
+  get<T>(path: string, options: Omit<RequestOptions, "method" | "body"> = {}): Promise<ApiResponse<T>> {
+    return this.request<T>(path, { ...options, method: "GET" });
+  }
+
+  post<T>(
+    path: string,
+    body?: unknown,
+    options: Omit<RequestOptions, "method" | "body"> = {},
+  ): Promise<ApiResponse<T>> {
+    const requestOptions: RequestOptions = { ...options, method: "POST" };
+    if (body !== undefined) {
+      requestOptions.body = body;
+    }
+    return this.request<T>(path, requestOptions);
+  }
+
+  patch<T>(
+    path: string,
+    body?: unknown,
+    options: Omit<RequestOptions, "method" | "body"> = {},
+  ): Promise<ApiResponse<T>> {
+    const requestOptions: RequestOptions = { ...options, method: "PATCH" };
+    if (body !== undefined) {
+      requestOptions.body = body;
+    }
+    return this.request<T>(path, requestOptions);
+  }
+
+  put<T>(
+    path: string,
+    body?: unknown,
+    options: Omit<RequestOptions, "method" | "body"> = {},
+  ): Promise<ApiResponse<T>> {
+    const requestOptions: RequestOptions = { ...options, method: "PUT" };
+    if (body !== undefined) {
+      requestOptions.body = body;
+    }
+    return this.request<T>(path, requestOptions);
+  }
+
+  delete<T = void>(path: string, options: Omit<RequestOptions, "method" | "body"> = {}): Promise<ApiResponse<T>> {
+    return this.request<T>(path, { ...options, method: "DELETE" });
+  }
+
+  private async refreshAccessToken(): Promise<string | null> {
+    const handler = this.tokenRefreshHandler;
+    if (handler === null) {
+      return null;
+    }
+    if (this.refreshPromise === null) {
+      this.refreshPromise = handler()
+        .catch(() => null)
+        .finally(() => {
+          this.refreshPromise = null;
+        });
+    }
+    return this.refreshPromise;
+  }
+
+  private async sendRequest(
+    url: string,
+    options: RequestOptions,
+    accessToken: string | null,
+  ): Promise<Response> {
     const headers: Record<string, string> = { Accept: "application/json", ...options.headers };
     if (options.body !== undefined) {
       headers["Content-Type"] = "application/json";
     }
-    const token = this.accessTokenProvider?.() ?? null;
-    if (token !== null && token.length > 0) {
-      headers.Authorization = `Bearer ${token}`;
+    if (options.skipAuth !== true && accessToken !== null && accessToken.length > 0) {
+      headers.Authorization = `Bearer ${accessToken}`;
     }
 
     const init: RequestInit = {
@@ -122,9 +223,8 @@ export class ApiClient {
       init.signal = options.signal;
     }
 
-    let response: Response;
     try {
-      response = await fetch(url, init);
+      return await fetch(url, init);
     } catch (error: unknown) {
       if (error instanceof Error && error.name === "AbortError") {
         throw error;
@@ -135,7 +235,9 @@ export class ApiClient {
         cause: error,
       });
     }
+  }
 
+  private async parseResponse<T>(response: Response): Promise<ApiResponse<T>> {
     if (response.status === 204) {
       return { data: undefined as T };
     }
@@ -188,49 +290,5 @@ export class ApiClient {
       return { data: parsed.data as T };
     }
     return { data: parsed.data as T, meta };
-  }
-
-  get<T>(path: string, options: Omit<RequestOptions, "method" | "body"> = {}): Promise<ApiResponse<T>> {
-    return this.request<T>(path, { ...options, method: "GET" });
-  }
-
-  post<T>(
-    path: string,
-    body?: unknown,
-    options: Omit<RequestOptions, "method" | "body"> = {},
-  ): Promise<ApiResponse<T>> {
-    const requestOptions: RequestOptions = { ...options, method: "POST" };
-    if (body !== undefined) {
-      requestOptions.body = body;
-    }
-    return this.request<T>(path, requestOptions);
-  }
-
-  patch<T>(
-    path: string,
-    body?: unknown,
-    options: Omit<RequestOptions, "method" | "body"> = {},
-  ): Promise<ApiResponse<T>> {
-    const requestOptions: RequestOptions = { ...options, method: "PATCH" };
-    if (body !== undefined) {
-      requestOptions.body = body;
-    }
-    return this.request<T>(path, requestOptions);
-  }
-
-  put<T>(
-    path: string,
-    body?: unknown,
-    options: Omit<RequestOptions, "method" | "body"> = {},
-  ): Promise<ApiResponse<T>> {
-    const requestOptions: RequestOptions = { ...options, method: "PUT" };
-    if (body !== undefined) {
-      requestOptions.body = body;
-    }
-    return this.request<T>(path, requestOptions);
-  }
-
-  delete<T = void>(path: string, options: Omit<RequestOptions, "method" | "body"> = {}): Promise<ApiResponse<T>> {
-    return this.request<T>(path, { ...options, method: "DELETE" });
   }
 }

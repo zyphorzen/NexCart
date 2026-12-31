@@ -2,7 +2,9 @@
 
 NexCart is an omnichannel e-commerce platform for discovering, purchasing, and managing products across customer and administrative experiences. It is organized as a modular monolith with a modern C++ backend, relational MySQL storage, Redis-backed supporting services, and dedicated React applications for customers and administrators.
 
-Phase 15 — Customer Frontend Foundation is complete. The customer application under `frontend/customer` now runs on React, TypeScript in strict mode, Vite, and Tailwind CSS with a mobile-first layout, client-side routing, and a centralized typed API client that handles success and error envelopes, bearer tokens, authentication errors, and request cancellation. The foundation includes a responsive home page with an accessible backend health status card, a not-found route, and Vitest coverage for the API client and status card, building on the identity, authorization, user, category, catalog, inventory, cart, order, and payment foundations from earlier phases.
+Phase 16 — Customer Authentication UI is complete. The customer application under `frontend/customer` now includes registration and sign-in pages, application-wide authentication state, protected account routes with post-login redirects, and persistent token management backed by browser storage. The centralized API client attaches bearer tokens, retries unauthorized requests once after refreshing the access token, and clears rejected sessions, while logout revokes the refresh token and clears the local session. The header reflects authentication state and exposes account navigation, and the protected account page displays the signed-in customer's details with a sign-out action, building on the customer frontend foundation from Phase 15 and the identity, authorization, user, category, catalog, inventory, cart, order, and payment foundations from earlier phases.
+
+Phase 15 — Customer Frontend Foundation is complete. The customer application under `frontend/customer` runs on React, TypeScript in strict mode, Vite, and Tailwind CSS with a mobile-first layout, client-side routing, and a centralized typed API client that handles success and error envelopes, bearer tokens, authentication errors, and request cancellation. The foundation includes a responsive home page with an accessible backend health status card, a not-found route, and Vitest coverage for the API client and status card.
 
 Phase 14 — Payment Foundation is complete. Payment records are stored in MySQL with idempotency keys, provider references, status tracking, and fixed-precision amounts. Customers initiate, list, inspect, verify, and cancel payments for their own pending orders under `/api/v1/payments`, while administrators list, inspect, and verify payments under `/api/v1/admin/payments` with `manage_payments` permission. A provider abstraction with a deterministic mock provider handles initiation and verification, and payment creation and status changes run inside row-locked transactions that reconcile against recorded payment state, building on the identity, authorization, user, category, catalog, inventory, cart, and order foundations from earlier phases.
 
@@ -81,6 +83,7 @@ Phase 14 — Payment Foundation is complete. Payment records are stored in MySQL
 │       ├── src/
 │       │   ├── api/
 │       │   ├── app/
+│       │   ├── auth/
 │       │   ├── components/
 │       │   ├── config/
 │       │   ├── hooks/
@@ -201,7 +204,9 @@ curl http://127.0.0.1:8080/api/v1/health
 
 Prerequisites: Node.js 22 or newer and npm.
 
-The customer application lives in `frontend/customer` and uses React, TypeScript, Vite, and Tailwind CSS. API access goes through the centralized client in `src/api`, while routes, layout, hooks, and pages live under `src/app`, `src/components`, `src/hooks`, and `src/pages`. During development, Vite proxies `/api` requests to `http://127.0.0.1:8080`.
+The customer application lives in `frontend/customer` and uses React, TypeScript, Vite, and Tailwind CSS. API access goes through the centralized client in `src/api`, while routes, layout, hooks, authentication state, and pages live under `src/app`, `src/components`, `src/hooks`, `src/auth`, and `src/pages`. During development, Vite proxies `/api` requests to `http://127.0.0.1:8080`.
+
+Registration is available at `/register` and sign-in at `/login`. The `/account` route is protected and redirects unauthenticated visitors to `/login`, returning them to their original destination after authentication. Sessions persist in browser storage, expired access tokens are refreshed once automatically on unauthorized responses, and sign-out revokes the refresh token before clearing the local session. Tests cover the API client, session store, form validation, and complete authentication flows.
 
 ```bash
 cd frontend/customer

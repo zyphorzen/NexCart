@@ -124,4 +124,131 @@ describe("ApiClient", () => {
       code: "invalid_response",
     });
   });
+
+  it("refreshes an access token once and retries the original request", async () => {
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(
+        mockResponse(
+          401,
+          JSON.stringify({ success: false, error: { code: "unauthorized", message: "Authentication is required." } }),
+        ),
+      )
+      .mockResolvedValueOnce(mockResponse(200, JSON.stringify({ success: true, data: { id: 5 } })));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const client = new ApiClient("/api/v1");
+    const refreshHandler = vi.fn<() => Promise<string | null>>().mockResolvedValue("fresh-token");
+    client.setAccessTokenProvider(() => "stale-token");
+    client.setTokenRefreshHandler(refreshHandler);
+
+    const response = await client.post("/orders", { address_id: 3 });
+
+    expect(response.data).toEqual({ id: 5 });
+    expect(refreshHandler).toHaveBeenCalledTimes(1);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    const retryCall = fetchMock.mock.calls[1];
+    expect(retryCall?.[1]?.headers).toMatchObject({
+      Authorization: "Bearer fresh-token",
+      "Content-Type": "application/json",
+    });
+    expect(retryCall?.[1]?.body).toBe(JSON.stringify({ address_id: 3 }));
+  });
+
+  it("shares a single refresh across concurrent unauthorized requests", async () => {
+    const unauthorized = JSON.stringify({
+      success: false,
+      error: { code: "unauthorized", message: "Authentication is required." },
+    });
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(mockResponse(401, unauthorized))
+      .mockResolvedValueOnce(mockResponse(401, unauthorized))
+      .mockResolvedValueOnce(mockResponse(200, JSON.stringify({ success: true, data: { id: 1 } })))
+      .mockResolvedValueOnce(mockResponse(200, JSON.stringify({ success: true, data: { id: 2 } })));
+    vi.stubGlobal("fetch", fetchMock);
+
+    let resolveRefresh: (token: string | null) => void = () => undefined;
+    const refreshPromise = new Promise<string | null>((resolve) => {
+      resolveRefresh = resolve;
+    });
+    const refreshHandler = vi.fn<() => Promise<string | null>>().mockReturnValue(refreshPromise);
+
+    const client = new ApiClient("/api/v1");
+    client.setAccessTokenProvider(() => "stale-token");
+    client.setTokenRefreshHandler(refreshHandler);
+
+    const firstRequest = client.get<{ id: number }>("/cart");
+    const secondRequest = client.get<{ id: number }>("/orders");
+    await vi.waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+    });
+    resolveRefresh("fresh-token");
+
+    const [first, second] = await Promise.all([firstRequest, secondRequest]);
+    expect(first.data).toEqual({ id: 1 });
+    expect(second.data).toEqual({ id: 2 });
+    expect(refreshHandler).toHaveBeenCalledTimes(1);
+    expect(fetchMock).toHaveBeenCalledTimes(4);
+  });
+
+  it("does not refresh tokens for skipped requests or failed refreshes", async () => {
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(
+        mockResponse(
+          401,
+          JSON.stringify({ success: false, error: { code: "unauthorized", message: "Invalid email or password." } }),
+        ),
+      )
+      .mockResolvedValueOnce(
+        mockResponse(
+          401,
+          JSON.stringify({ success: false, error: { code: "unauthorized", message: "Authentication is required." } }),
+        ),
+      );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const client = new ApiClient("/api/v1");
+    const refreshHandler = vi.fn<() => Promise<string | null>>().mockResolvedValue(null);
+    client.setAccessTokenProvider(() => "stale-token");
+    client.setTokenRefreshHandler(refreshHandler);
+
+    await expect(
+      client.post(
+        "/auth/login",
+        { email: "buyer@example.com", password: "wrong-password" },
+        { skipAuth: true, skipAuthRefresh: true },
+      ),
+    ).rejects.toMatchObject({ status: 401, code: "unauthorized" });
+    expect(refreshHandler).not.toHaveBeenCalled();
+
+    await expect(client.get("/cart")).rejects.toMatchObject({ status: 401, code: "unauthorized" });
+    expect(refreshHandler).toHaveBeenCalledTimes(1);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("notifies when a request remains unauthorized after refreshing", async () => {
+    const unauthorized = JSON.stringify({
+      success: false,
+      error: { code: "unauthorized", message: "Authentication is required." },
+    });
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(mockResponse(401, unauthorized))
+      .mockResolvedValueOnce(mockResponse(401, unauthorized));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const client = new ApiClient("/api/v1");
+    const refreshHandler = vi.fn<() => Promise<string | null>>().mockResolvedValue("fresh-token");
+    const failureHandler = vi.fn();
+    client.setAccessTokenProvider(() => "stale-token");
+    client.setTokenRefreshHandler(refreshHandler);
+    client.setAuthenticationFailureHandler(failureHandler);
+
+    await expect(client.get("/cart")).rejects.toMatchObject({ status: 401, code: "unauthorized" });
+    expect(refreshHandler).toHaveBeenCalledTimes(1);
+    expect(failureHandler).toHaveBeenCalledTimes(1);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
 });
