@@ -116,6 +116,7 @@ Key data rules:
 - Category hierarchies reject self-parenting and cycles in the application layer, and `ON DELETE RESTRICT` prevents deleting categories that still have children.
 - Product catalog records store prices as `DECIMAL(12,2)`, reference categories with restrictive deletes, and keep ordered images in a child table that cascades with the product.
 - Inventory items maintain per-product on-hand and reserved quantities with low-stock thresholds and cascade with the product, while inventory adjustments record a transactional audit history of signed stock changes.
+- Each user owns at most one persistent cart with unique product lines, quantities restricted to `1` through `1000000`, and line totals and subtotals calculated from current catalog prices and inventory availability.
 - Order records preserve the price and product information required for historical accuracy.
 - Payment operations are idempotent and reconciled against recorded payment state.
 - Timestamps are stored in UTC.

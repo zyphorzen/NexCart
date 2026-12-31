@@ -24,6 +24,7 @@ endfunction()
 add_library(nexcart_core STATIC
     src/application/auth/auth_service.cpp
     src/application/authorization/authorization_service.cpp
+    src/application/cart/cart_service.cpp
     src/application/categories/category_service.cpp
     src/application/inventory/inventory_service.cpp
     src/application/products/product_service.cpp
@@ -48,6 +49,8 @@ add_library(nexcart_core STATIC
     src/http/auth_middleware.cpp
     src/http/authorization_controller.cpp
     src/http/authorization_middleware.cpp
+    src/http/cart_controller.cpp
+    src/http/cart_payload.cpp
     src/http/category_controller.cpp
     src/http/category_payload.cpp
     src/http/error_handler.cpp
@@ -60,6 +63,7 @@ add_library(nexcart_core STATIC
     src/infrastructure/database/migration_runner.cpp
     src/infrastructure/database/mysql_connection.cpp
     src/infrastructure/mysql/mysql_address_repository.cpp
+    src/infrastructure/mysql/mysql_cart_repository.cpp
     src/infrastructure/mysql/mysql_category_repository.cpp
     src/infrastructure/mysql/mysql_inventory_repository.cpp
     src/infrastructure/mysql/mysql_product_repository.cpp
@@ -90,6 +94,8 @@ if(BUILD_TESTING)
         tests/unit/authorization_middleware_test.cpp
         tests/unit/authorization_policy_test.cpp
         tests/unit/authorization_service_test.cpp
+        tests/unit/cart_payload_test.cpp
+        tests/unit/cart_service_test.cpp
         tests/unit/category_payload_test.cpp
         tests/unit/category_query_test.cpp
         tests/unit/category_service_test.cpp

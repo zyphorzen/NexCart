@@ -61,7 +61,9 @@ request() {
     local expected_status="$3"
     local expected_code="$4"
     local expected_pattern="${5:-}"
-    local args=(--silent --output "$body_file" --write-out '%{http_code}' "http://127.0.0.1:${port}${path}")
+    local method="${6:-GET}"
+    local args=(--silent --output "$body_file" --write-out '%{http_code}' --request "$method"
+        "http://127.0.0.1:${port}${path}")
     if [[ -n "$token" ]]; then
         args+=(--header "Authorization: Bearer ${token}")
     fi
@@ -145,3 +147,9 @@ request "/api/v1/admin/inventory" "" "401" "unauthorized"
 request "/api/v1/admin/inventory" "$customer_token" "403" "forbidden"
 request "/api/v1/admin/inventory/not-a-number" "$admin_token" "422" "validation_failed" '"field"[[:space:]]*:[[:space:]]*"id"'
 request "/api/v1/admin/inventory?page=0" "$admin_token" "422" "validation_failed" '"field"[[:space:]]*:[[:space:]]*"page"'
+request "/api/v1/cart" "" "401" "unauthorized"
+request "/api/v1/cart" "$admin_token" "403" "forbidden"
+request "/api/v1/cart/items" "$admin_token" "403" "forbidden" "" "POST"
+request "/api/v1/cart/items" "$customer_token" "400" "bad_request" "" "POST"
+request "/api/v1/cart/items/not-a-number" "$customer_token" "422" "validation_failed" '"field"[[:space:]]*:[[:space:]]*"id"' "PATCH"
+request "/api/v1/cart/items/not-a-number" "$customer_token" "422" "validation_failed" '"field"[[:space:]]*:[[:space:]]*"id"' "DELETE"

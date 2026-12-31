@@ -137,6 +137,23 @@ Relationships and constraints:
 - `inventory_adjustments.product_id` references `products.id` with `ON DELETE CASCADE` and `ON UPDATE CASCADE`, indexed by `idx_inventory_adjustments_product_id`. Adjustments record the signed `delta`, before and after on-hand quantities, an optional non-empty `reason`, and `created_at`, with `created_at` indexed for history queries.
 - `chk_inventory_adjustments_delta_non_zero` rejects zero-delta adjustment rows. Adjustment writes and stock reservations execute in transactions with `SELECT ... FOR UPDATE` row locks so concurrent purchases cannot reserve more than the available quantity.
 
+## Shopping Cart Schema
+
+Phase 12 adds the shopping cart tables in `backend/migrations`:
+
+| Migration                            | Purpose                                                         |
+| ------------------------------------ | --------------------------------------------------------------- |
+| `0012_create_carts_table.sql`        | Creates `carts` with one persistent cart per user              |
+| `0013_create_cart_items_table.sql`   | Creates `cart_items` with product references and quantities     |
+
+Relationships and constraints:
+
+- `carts.user_id` references `users.id` with `ON DELETE CASCADE` and `ON UPDATE CASCADE`, and is unique through `uq_carts_user_id`. Each user owns at most one cart, and deleting a user removes the cart and its items.
+- `cart_items.cart_id` references `carts.id` with `ON DELETE CASCADE` and `ON UPDATE CASCADE`, indexed by `idx_cart_items_cart_id`.
+- `cart_items.product_id` references `products.id` with `ON DELETE RESTRICT` and `ON UPDATE CASCADE`, indexed by `idx_cart_items_product_id`. Products referenced by a cart item cannot be deleted.
+- `uq_cart_items_cart_product` prevents duplicate product lines within a cart, so adding an existing product increments its quantity instead of creating a second row.
+- `chk_cart_items_quantity_positive` and `chk_cart_items_quantity_maximum` restrict quantities to the range `1` to `1000000`. Cart item writes lock the parent cart row inside transactions so concurrent additions cannot exceed available stock.
+
 ## Migrations
 
 Migration files live in `backend/migrations` and follow the `NNNN_description.sql` naming convention. The project-level rules are documented in `backend/migrations/README.md`. The `nexcart_migrate` executable applies pending migrations and tracks them in the `schema_migrations` table.

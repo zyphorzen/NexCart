@@ -34,6 +34,8 @@ Sequence numbers must be unique. Migrations are ordered by numeric sequence, not
 | `0009_create_inventory_items_table.sql` | Creates the `inventory_items` stock table per product  |
 | `0010_create_inventory_adjustments_table.sql` | Creates the `inventory_adjustments` history table |
 | `0011_seed_inventory_items.sql` | Creates zero-quantity inventory rows for existing products |
+| `0012_create_carts_table.sql`  | Creates the `carts` table owned by users                    |
+| `0013_create_cart_items_table.sql` | Creates the `cart_items` table owned by carts           |
 
 ## Applying Migrations
 

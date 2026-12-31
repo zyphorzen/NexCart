@@ -299,6 +299,23 @@ Stock adjustments accept a required `delta` integer between `-1000000000` and `1
 
 Stock reservations used by purchasing flows execute inside row-locked transactions: reserving decrements available quantity, releasing restores it, and completing a reservation reduces both on-hand and reserved quantities. Insufficient available or reserved stock returns `409` with `conflict`, and requested quantities must be between `1` and `1000000000`.
 
+### Cart Endpoints
+
+Cart endpoints require a customer bearer token with `manage_own_cart` permission and always operate on the authenticated customer's own cart:
+
+| Method   | Path                          | Authentication  | Success          | Purpose                                      |
+| -------- | ----------------------------- | --------------- | ---------------- | -------------------------------------------- |
+| `GET`    | `/api/v1/cart`                | Customer bearer | `200 OK`         | Return the authenticated customer's cart     |
+| `POST`   | `/api/v1/cart/items`          | Customer bearer | `201 Created` / `200 OK` | Add a product or increment its quantity |
+| `PATCH`  | `/api/v1/cart/items/{id}`     | Customer bearer | `200 OK`         | Update a cart item's quantity                |
+| `DELETE` | `/api/v1/cart/items/{id}`     | Customer bearer | `204 No Content` | Remove a product from the cart               |
+
+Cart objects contain `id`, `user_id`, `items`, `total_quantity`, `subtotal`, `created_at`, and `updated_at`. Each item contains `id`, `product_id`, `name`, `slug`, `sku`, `price`, `quantity`, `line_total`, `available_quantity`, `is_available`, `created_at`, and `updated_at`. A cart is created automatically on the first request for a customer, and `items` are ordered by item ID. `subtotal` is the sum of line totals, and each `line_total` is the current product price multiplied by quantity, both formatted as two-decimal strings. `is_available` is true when the product is active and its available inventory covers the item quantity; unavailable items remain in the cart with the current `available_quantity`, while items whose products no longer exist are omitted.
+
+Adding an item requires `product_id` as a positive integer and accepts an optional `quantity` integer from `1` to `1000000`, defaulting to `1`. Adding a product already in the cart increments its quantity. The response returns `201 Created` when a new item row is created and `200 OK` when an existing item is incremented, with the updated cart object in `data`. Products must exist and be active, otherwise `404` with `not_found` is returned. Quantities exceeding the product's available stock return `409` with `conflict`, and combined quantities above `1000000` return `422` with `validation_failed` and the `quantity` field.
+
+Updating an item requires `quantity` from `1` to `1000000` and returns the updated cart object. Removing an item returns an empty `204` body. Item updates and removals only affect items owned by the authenticated customer, so missing items or items belonging to another cart return `404` with `not_found`. Updating an item whose product is inactive returns `404` with `not_found`, and exceeding available stock returns `409` with `conflict`. Invalid path IDs return `422` with `validation_failed` and the `id` field, while invalid fields return field-level details under `validation_failed`.
+
 ## Compatibility
 
 - Error codes and envelope structure are part of the public API contract.

@@ -4,7 +4,7 @@ NexCart is an omnichannel e-commerce platform for discovering, purchasing, and m
 
 ## Current Status
 
-Phase 11 — Inventory Management is complete. Inventory records are stored in MySQL per product with on-hand and reserved quantities, low-stock thresholds, and a stock adjustment history. Administrators manage stock under `/api/v1/admin/inventory` with overview listing, low-stock filtering, threshold updates, transactional adjustments, and paginated adjustment history under the `manage_inventory` permission. Stock reservations execute inside locked transactions that prevent overselling under concurrent purchases, and new products initialize a zero-quantity inventory record automatically, building on the identity, authorization, user, category, and catalog foundations from earlier phases.
+Phase 12 — Shopping Cart is complete. Each customer owns a persistent cart stored in MySQL with unique product lines and quantity constraints. Customers manage their cart under `/api/v1/cart` by adding products, incrementing quantities, updating item quantities, and removing items under the `manage_own_cart` permission. Cart responses include current product details, available inventory, availability flags, line totals, total quantity, and a two-decimal subtotal, with stock and active-product validation enforced on every mutation, building on the identity, authorization, user, category, catalog, and inventory foundations from earlier phases.
 
 ## Platform Components
 
@@ -52,6 +52,8 @@ Phase 11 — Inventory Management is complete. Inventory records are stored in M
 │   │   ├── 0009_create_inventory_items_table.sql
 │   │   ├── 0010_create_inventory_adjustments_table.sql
 │   │   ├── 0011_seed_inventory_items.sql
+│   │   ├── 0012_create_carts_table.sql
+│   │   ├── 0013_create_cart_items_table.sql
 │   │   └── README.md
 │   ├── src/
 │   │   ├── application/
@@ -157,7 +159,7 @@ Authentication settings are validated at startup as well:
 | `NEXCART_JWT_ACCESS_TTL_SECONDS`    | `900`     | Integer from `60` to `86400`                                      |
 | `NEXCART_REFRESH_TOKEN_TTL_SECONDS` | `2592000` | Integer from `300` to `31536000`                                  |
 
-Empty optional values are treated as unset and use defaults. `GET /api/v1/health` reports database connectivity. Authentication routes live under `/api/v1/auth`, authorization routes under `/api/v1/admin/access` and `/api/v1/customer/access`, customer profile and address routes under `/api/v1/users/me`, administrative user management routes under `/api/v1/admin/users`, public category browsing under `/api/v1/categories`, administrative category management under `/api/v1/admin/categories`, public product catalog browsing under `/api/v1/products`, administrative product management under `/api/v1/admin/products`, and administrative inventory management under `/api/v1/admin/inventory`, as documented in [API Conventions](docs/api-conventions.md); unmatched requests receive the standard JSON `not_found` error envelope.
+Empty optional values are treated as unset and use defaults. `GET /api/v1/health` reports database connectivity. Authentication routes live under `/api/v1/auth`, authorization routes under `/api/v1/admin/access` and `/api/v1/customer/access`, customer profile and address routes under `/api/v1/users/me`, administrative user management routes under `/api/v1/admin/users`, public category browsing under `/api/v1/categories`, administrative category management under `/api/v1/admin/categories`, public product catalog browsing under `/api/v1/products`, administrative product management under `/api/v1/admin/products`, administrative inventory management under `/api/v1/admin/inventory`, and customer shopping cart routes under `/api/v1/cart`, as documented in [API Conventions](docs/api-conventions.md); unmatched requests receive the standard JSON `not_found` error envelope.
 
 ### Database and Migrations
 

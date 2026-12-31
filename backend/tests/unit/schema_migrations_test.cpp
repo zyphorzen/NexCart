@@ -13,7 +13,7 @@ TEST(SchemaMigrationsTest, LoadsSchemaMigrationsInOrder) {
     const auto migrations = load_migrations(NEXCART_MIGRATIONS_DIR);
 
     ASSERT_TRUE(migrations.has_value()) << migrations.error().message;
-    ASSERT_EQ(migrations->size(), 11U);
+    ASSERT_EQ(migrations->size(), 13U);
     EXPECT_EQ((*migrations)[0].version, "0001_create_roles_table");
     EXPECT_EQ((*migrations)[1].version, "0002_create_users_table");
     EXPECT_EQ((*migrations)[2].version, "0003_create_addresses_table");
@@ -25,13 +25,15 @@ TEST(SchemaMigrationsTest, LoadsSchemaMigrationsInOrder) {
     EXPECT_EQ((*migrations)[8].version, "0009_create_inventory_items_table");
     EXPECT_EQ((*migrations)[9].version, "0010_create_inventory_adjustments_table");
     EXPECT_EQ((*migrations)[10].version, "0011_seed_inventory_items");
+    EXPECT_EQ((*migrations)[11].version, "0012_create_carts_table");
+    EXPECT_EQ((*migrations)[12].version, "0013_create_cart_items_table");
 }
 
 TEST(SchemaMigrationsTest, DefinesIdentityCatalogAndCategoryConstraints) {
     const auto migrations = load_migrations(NEXCART_MIGRATIONS_DIR);
 
     ASSERT_TRUE(migrations.has_value()) << migrations.error().message;
-    ASSERT_EQ(migrations->size(), 11U);
+    ASSERT_EQ(migrations->size(), 13U);
 
     const auto role_statements = split_sql_statements((*migrations)[0].sql);
     ASSERT_EQ(role_statements.size(), 1U);
@@ -137,6 +139,32 @@ TEST(SchemaMigrationsTest, DefinesIdentityCatalogAndCategoryConstraints) {
     ASSERT_EQ(inventory_seed_statements.size(), 1U);
     EXPECT_NE(inventory_seed_statements[0].find("INSERT INTO inventory_items (product_id) SELECT id FROM products"),
               std::string::npos);
+
+    const auto cart_statements = split_sql_statements((*migrations)[11].sql);
+    ASSERT_EQ(cart_statements.size(), 1U);
+    EXPECT_NE(cart_statements[0].find("CREATE TABLE carts"), std::string::npos);
+    EXPECT_NE(cart_statements[0].find("CONSTRAINT uq_carts_user_id UNIQUE (user_id)"), std::string::npos);
+    EXPECT_NE(cart_statements[0].find("CONSTRAINT fk_carts_user_id FOREIGN KEY (user_id) REFERENCES users (id) "
+                                      "ON DELETE CASCADE ON UPDATE CASCADE"),
+              std::string::npos);
+
+    const auto cart_item_statements = split_sql_statements((*migrations)[12].sql);
+    ASSERT_EQ(cart_item_statements.size(), 1U);
+    EXPECT_NE(cart_item_statements[0].find("CREATE TABLE cart_items"), std::string::npos);
+    EXPECT_NE(cart_item_statements[0].find("CONSTRAINT uq_cart_items_cart_product UNIQUE (cart_id, product_id)"),
+              std::string::npos);
+    EXPECT_NE(cart_item_statements[0].find("CONSTRAINT fk_cart_items_cart_id FOREIGN KEY (cart_id) REFERENCES "
+                                           "carts (id) ON DELETE CASCADE ON UPDATE CASCADE"),
+              std::string::npos);
+    EXPECT_NE(cart_item_statements[0].find("CONSTRAINT fk_cart_items_product_id FOREIGN KEY (product_id) REFERENCES "
+                                           "products (id) ON DELETE RESTRICT ON UPDATE CASCADE"),
+              std::string::npos);
+    EXPECT_NE(cart_item_statements[0].find("CONSTRAINT chk_cart_items_quantity_positive CHECK (quantity > 0)"),
+              std::string::npos);
+    EXPECT_NE(cart_item_statements[0].find("CONSTRAINT chk_cart_items_quantity_maximum CHECK (quantity <= 1000000)"),
+              std::string::npos);
+    EXPECT_NE(cart_item_statements[0].find("INDEX idx_cart_items_cart_id (cart_id)"), std::string::npos);
+    EXPECT_NE(cart_item_statements[0].find("INDEX idx_cart_items_product_id (product_id)"), std::string::npos);
 }
 
 TEST(SchemaMigrationsTest, MigrationFilesContainNoComments) {
