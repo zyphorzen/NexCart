@@ -13,7 +13,7 @@ TEST(SchemaMigrationsTest, LoadsSchemaMigrationsInOrder) {
     const auto migrations = load_migrations(NEXCART_MIGRATIONS_DIR);
 
     ASSERT_TRUE(migrations.has_value()) << migrations.error().message;
-    ASSERT_EQ(migrations->size(), 15U);
+    ASSERT_EQ(migrations->size(), 16U);
     EXPECT_EQ((*migrations)[0].version, "0001_create_roles_table");
     EXPECT_EQ((*migrations)[1].version, "0002_create_users_table");
     EXPECT_EQ((*migrations)[2].version, "0003_create_addresses_table");
@@ -29,13 +29,14 @@ TEST(SchemaMigrationsTest, LoadsSchemaMigrationsInOrder) {
     EXPECT_EQ((*migrations)[12].version, "0013_create_cart_items_table");
     EXPECT_EQ((*migrations)[13].version, "0014_create_orders_table");
     EXPECT_EQ((*migrations)[14].version, "0015_create_order_items_table");
+    EXPECT_EQ((*migrations)[15].version, "0016_create_payments_table");
 }
 
 TEST(SchemaMigrationsTest, DefinesIdentityCatalogAndCategoryConstraints) {
     const auto migrations = load_migrations(NEXCART_MIGRATIONS_DIR);
 
     ASSERT_TRUE(migrations.has_value()) << migrations.error().message;
-    ASSERT_EQ(migrations->size(), 15U);
+    ASSERT_EQ(migrations->size(), 16U);
 
     const auto role_statements = split_sql_statements((*migrations)[0].sql);
     ASSERT_EQ(role_statements.size(), 1U);
@@ -197,6 +198,29 @@ TEST(SchemaMigrationsTest, DefinesIdentityCatalogAndCategoryConstraints) {
               std::string::npos);
     EXPECT_NE(order_item_statements[0].find("INDEX idx_order_items_order_id (order_id)"), std::string::npos);
     EXPECT_NE(order_item_statements[0].find("INDEX idx_order_items_product_id (product_id)"), std::string::npos);
+
+    const auto payment_statements = split_sql_statements((*migrations)[15].sql);
+    ASSERT_EQ(payment_statements.size(), 1U);
+    EXPECT_NE(payment_statements[0].find("CREATE TABLE payments"), std::string::npos);
+    EXPECT_NE(payment_statements[0].find("CONSTRAINT uq_payments_user_idempotency_key UNIQUE (user_id, "
+                                         "idempotency_key)"),
+              std::string::npos);
+    EXPECT_NE(payment_statements[0].find("CONSTRAINT fk_payments_order_id FOREIGN KEY (order_id) REFERENCES "
+                                         "orders (id) ON DELETE RESTRICT ON UPDATE CASCADE"),
+              std::string::npos);
+    EXPECT_NE(payment_statements[0].find("CONSTRAINT fk_payments_user_id FOREIGN KEY (user_id) REFERENCES "
+                                         "users (id) ON DELETE RESTRICT ON UPDATE CASCADE"),
+              std::string::npos);
+    EXPECT_NE(payment_statements[0].find("CONSTRAINT chk_payments_status_valid CHECK (status IN ('pending', "
+                                         "'paid', 'failed', 'cancelled', 'refunded'))"),
+              std::string::npos);
+    EXPECT_NE(payment_statements[0].find("CONSTRAINT chk_payments_amount_non_negative CHECK (amount >= 0)"),
+              std::string::npos);
+    EXPECT_NE(payment_statements[0].find("CONSTRAINT chk_payments_currency_length CHECK (CHAR_LENGTH(currency) = 3)"),
+              std::string::npos);
+    EXPECT_NE(payment_statements[0].find("INDEX idx_payments_order_id (order_id)"), std::string::npos);
+    EXPECT_NE(payment_statements[0].find("INDEX idx_payments_user_id (user_id)"), std::string::npos);
+    EXPECT_NE(payment_statements[0].find("INDEX idx_payments_status (status)"), std::string::npos);
 }
 
 TEST(SchemaMigrationsTest, MigrationFilesContainNoComments) {

@@ -12,12 +12,14 @@
 #include "nexcart/application/categories/category_service.h"
 #include "nexcart/application/inventory/inventory_service.h"
 #include "nexcart/application/orders/order_service.h"
+#include "nexcart/application/payments/payment_service.h"
 #include "nexcart/application/products/product_service.h"
 #include "nexcart/application/users/user_service.h"
 #include "nexcart/config/config_loader.h"
 #include "nexcart/http/admin_category_controller.h"
 #include "nexcart/http/admin_inventory_controller.h"
 #include "nexcart/http/admin_order_controller.h"
+#include "nexcart/http/admin_payment_controller.h"
 #include "nexcart/http/admin_product_controller.h"
 #include "nexcart/http/admin_user_controller.h"
 #include "nexcart/http/auth_controller.h"
@@ -29,6 +31,7 @@
 #include "nexcart/http/error_handler.h"
 #include "nexcart/http/health_controller.h"
 #include "nexcart/http/order_controller.h"
+#include "nexcart/http/payment_controller.h"
 #include "nexcart/http/product_controller.h"
 #include "nexcart/http/user_controller.h"
 #include "nexcart/infrastructure/database/mysql_connection.h"
@@ -37,9 +40,11 @@
 #include "nexcart/infrastructure/mysql/mysql_category_repository.h"
 #include "nexcart/infrastructure/mysql/mysql_inventory_repository.h"
 #include "nexcart/infrastructure/mysql/mysql_order_repository.h"
+#include "nexcart/infrastructure/mysql/mysql_payment_repository.h"
 #include "nexcart/infrastructure/mysql/mysql_product_repository.h"
 #include "nexcart/infrastructure/mysql/mysql_refresh_token_repository.h"
 #include "nexcart/infrastructure/mysql/mysql_user_repository.h"
+#include "nexcart/infrastructure/payments/mock_payment_provider.h"
 #include "nexcart/infrastructure/security/argon2_password_hasher.h"
 #include "nexcart/infrastructure/security/jwt_token_service.h"
 
@@ -69,6 +74,8 @@ int main() {
     auto inventory_repository =
         std::make_shared<nexcart::infrastructure::mysql::MysqlInventoryRepository>(client_provider);
     auto order_repository = std::make_shared<nexcart::infrastructure::mysql::MysqlOrderRepository>(client_provider);
+    auto payment_repository = std::make_shared<nexcart::infrastructure::mysql::MysqlPaymentRepository>(client_provider);
+    auto payment_provider = std::make_shared<nexcart::infrastructure::payments::MockPaymentProvider>();
     auto refresh_token_repository =
         std::make_shared<nexcart::infrastructure::mysql::MysqlRefreshTokenRepository>(client_provider);
     auto password_hasher = std::make_shared<nexcart::infrastructure::security::Argon2PasswordHasher>();
@@ -91,6 +98,8 @@ int main() {
     auto order_service = std::make_shared<nexcart::application::orders::OrderService>(
         *order_repository, *cart_repository, *address_repository, *product_repository, *inventory_service,
         *authorization_service);
+    auto payment_service = std::make_shared<nexcart::application::payments::PaymentService>(
+        *payment_repository, *order_repository, *payment_provider, *authorization_service);
 
     app.registerMiddleware(std::make_shared<nexcart::http::AuthMiddleware>(token_service));
     app.registerMiddleware(std::make_shared<nexcart::http::AdminAuthorizationMiddleware>(authorization_service));
@@ -100,12 +109,14 @@ int main() {
     app.registerController(std::make_shared<nexcart::http::AuthorizationController>(authorization_service));
     app.registerController(std::make_shared<nexcart::http::CartController>(cart_service));
     app.registerController(std::make_shared<nexcart::http::OrderController>(order_service));
+    app.registerController(std::make_shared<nexcart::http::PaymentController>(payment_service));
     app.registerController(std::make_shared<nexcart::http::CategoryController>(category_service));
     app.registerController(std::make_shared<nexcart::http::ProductController>(product_service));
     app.registerController(std::make_shared<nexcart::http::UserController>(user_service));
     app.registerController(std::make_shared<nexcart::http::AdminCategoryController>(category_service));
     app.registerController(std::make_shared<nexcart::http::AdminInventoryController>(inventory_service));
     app.registerController(std::make_shared<nexcart::http::AdminOrderController>(order_service));
+    app.registerController(std::make_shared<nexcart::http::AdminPaymentController>(payment_service));
     app.registerController(std::make_shared<nexcart::http::AdminProductController>(product_service));
     app.registerController(std::make_shared<nexcart::http::AdminUserController>(user_service));
 

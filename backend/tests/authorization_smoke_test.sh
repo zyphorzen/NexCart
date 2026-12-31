@@ -164,3 +164,16 @@ request "/api/v1/admin/orders" "$customer_token" "403" "forbidden"
 request "/api/v1/admin/orders/not-a-number" "$admin_token" "422" "validation_failed" '"field"[[:space:]]*:[[:space:]]*"id"'
 request "/api/v1/admin/orders/not-a-number/status" "$admin_token" "422" "validation_failed" '"field"[[:space:]]*:[[:space:]]*"id"' "PATCH"
 request "/api/v1/admin/orders?page=0" "$admin_token" "422" "validation_failed" '"field"[[:space:]]*:[[:space:]]*"page"'
+request "/api/v1/payments" "" "401" "unauthorized"
+request "/api/v1/payments" "$admin_token" "403" "forbidden"
+request "/api/v1/payments" "$admin_token" "403" "forbidden" "" "POST"
+request "/api/v1/payments" "$customer_token" "400" "bad_request" "" "POST"
+request "/api/v1/payments/not-a-number" "$customer_token" "422" "validation_failed" '"field"[[:space:]]*:[[:space:]]*"id"'
+request "/api/v1/payments/not-a-number/verify" "$customer_token" "422" "validation_failed" '"field"[[:space:]]*:[[:space:]]*"id"' "POST"
+request "/api/v1/payments/not-a-number/cancel" "$customer_token" "422" "validation_failed" '"field"[[:space:]]*:[[:space:]]*"id"' "POST"
+request "/api/v1/payments?status=bogus" "$customer_token" "422" "validation_failed" '"field"[[:space:]]*:[[:space:]]*"status"'
+request "/api/v1/admin/payments" "" "401" "unauthorized"
+request "/api/v1/admin/payments" "$customer_token" "403" "forbidden"
+request "/api/v1/admin/payments/not-a-number" "$admin_token" "422" "validation_failed" '"field"[[:space:]]*:[[:space:]]*"id"'
+request "/api/v1/admin/payments/not-a-number/verify" "$admin_token" "422" "validation_failed" '"field"[[:space:]]*:[[:space:]]*"id"' "POST"
+request "/api/v1/admin/payments?page=0" "$admin_token" "422" "validation_failed" '"field"[[:space:]]*:[[:space:]]*"page"'

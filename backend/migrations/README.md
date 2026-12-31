@@ -38,6 +38,7 @@ Sequence numbers must be unique. Migrations are ordered by numeric sequence, not
 | `0013_create_cart_items_table.sql` | Creates the `cart_items` table owned by carts           |
 | `0014_create_orders_table.sql` | Creates the `orders` table with status and shipping snapshots |
 | `0015_create_order_items_table.sql` | Creates the `order_items` table with historical product snapshots |
+| `0016_create_payments_table.sql` | Creates the `payments` table with statuses, provider references, and idempotency |
 
 ## Applying Migrations
 

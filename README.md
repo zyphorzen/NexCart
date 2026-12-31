@@ -4,7 +4,7 @@ NexCart is an omnichannel e-commerce platform for discovering, purchasing, and m
 
 ## Current Status
 
-Phase 13 — Order Management is complete. Orders and order items are stored in MySQL with status tracking, historical product and shipping address snapshots, and fixed-precision monetary totals. Customers check out their cart under `/api/v1/orders` with an owned shipping address, review their order history and details, and cancel pending orders, while administrators list all orders, inspect details, and update statuses under `/api/v1/admin/orders` with `manage_orders` permission. Checkout runs inside a row-locked transaction that snapshots prices, reserves stock, and clears the cart, and cancellation releases reserved stock, building on the identity, authorization, user, category, catalog, inventory, and cart foundations from earlier phases.
+Phase 14 — Payment Foundation is complete. Payment records are stored in MySQL with idempotency keys, provider references, status tracking, and fixed-precision amounts. Customers initiate, list, inspect, verify, and cancel payments for their own pending orders under `/api/v1/payments`, while administrators list, inspect, and verify payments under `/api/v1/admin/payments` with `manage_payments` permission. A provider abstraction with a deterministic mock provider handles initiation and verification, and payment creation and status changes run inside row-locked transactions that reconcile against recorded payment state, building on the identity, authorization, user, category, catalog, inventory, cart, and order foundations from earlier phases.
 
 ## Platform Components
 
@@ -56,6 +56,7 @@ Phase 13 — Order Management is complete. Orders and order items are stored in 
 │   │   ├── 0013_create_cart_items_table.sql
 │   │   ├── 0014_create_orders_table.sql
 │   │   ├── 0015_create_order_items_table.sql
+│   │   ├── 0016_create_payments_table.sql
 │   │   └── README.md
 │   ├── src/
 │   │   ├── application/
@@ -161,7 +162,7 @@ Authentication settings are validated at startup as well:
 | `NEXCART_JWT_ACCESS_TTL_SECONDS`    | `900`     | Integer from `60` to `86400`                                      |
 | `NEXCART_REFRESH_TOKEN_TTL_SECONDS` | `2592000` | Integer from `300` to `31536000`                                  |
 
-Empty optional values are treated as unset and use defaults. `GET /api/v1/health` reports database connectivity. Authentication routes live under `/api/v1/auth`, authorization routes under `/api/v1/admin/access` and `/api/v1/customer/access`, customer profile and address routes under `/api/v1/users/me`, administrative user management routes under `/api/v1/admin/users`, public category browsing under `/api/v1/categories`, administrative category management under `/api/v1/admin/categories`, public product catalog browsing under `/api/v1/products`, administrative product management under `/api/v1/admin/products`, administrative inventory management under `/api/v1/admin/inventory`, customer shopping cart routes under `/api/v1/cart`, customer order routes under `/api/v1/orders`, and administrative order management under `/api/v1/admin/orders`, as documented in [API Conventions](docs/api-conventions.md); unmatched requests receive the standard JSON `not_found` error envelope.
+Empty optional values are treated as unset and use defaults. `GET /api/v1/health` reports database connectivity. Authentication routes live under `/api/v1/auth`, authorization routes under `/api/v1/admin/access` and `/api/v1/customer/access`, customer profile and address routes under `/api/v1/users/me`, administrative user management routes under `/api/v1/admin/users`, public category browsing under `/api/v1/categories`, administrative category management under `/api/v1/admin/categories`, public product catalog browsing under `/api/v1/products`, administrative product management under `/api/v1/admin/products`, administrative inventory management under `/api/v1/admin/inventory`, customer shopping cart routes under `/api/v1/cart`, customer order routes under `/api/v1/orders`, administrative order management under `/api/v1/admin/orders`, customer payment routes under `/api/v1/payments`, and administrative payment management under `/api/v1/admin/payments`, as documented in [API Conventions](docs/api-conventions.md); unmatched requests receive the standard JSON `not_found` error envelope.
 
 ### Database and Migrations
 

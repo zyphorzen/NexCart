@@ -347,6 +347,36 @@ The administrative listing supports the same pagination, status, sorting, and or
 
 `PATCH /api/v1/admin/orders/{id}/status` requires a `status` string and returns the updated order object. Allowed transitions are `pending` to `confirmed` or `cancelled`, `confirmed` to `processing` or `cancelled`, `processing` to `shipped` or `cancelled`, and `shipped` to `delivered`. Moving to `cancelled` releases reserved stock and sets `cancelled_at`. Invalid status values return `422` with `validation_failed` and the `status` field, while invalid transitions or transitions from `delivered` and `cancelled` return `409` with `conflict`.
 
+### Payment Endpoints
+
+Customer payment endpoints require a customer bearer token. Creating, verifying, and cancelling payments requires `place_orders`, while listing and viewing payments requires `view_own_orders`:
+
+| Method | Path                              | Authentication  | Success           | Purpose                                              |
+| ------ | --------------------------------- | --------------- | ----------------- | ---------------------------------------------------- |
+| `POST` | `/api/v1/payments`                | Customer bearer | `201 Created` / `200 OK` | Initiate a payment for an owned pending order |
+| `GET`  | `/api/v1/payments`                | Customer bearer | `200 OK`          | List the authenticated customer's payments           |
+| `GET`  | `/api/v1/payments/{id}`           | Customer bearer | `200 OK`          | Return an owned payment                              |
+| `POST` | `/api/v1/payments/{id}/verify`    | Customer bearer | `200 OK`          | Verify an owned pending payment with the provider    |
+| `POST` | `/api/v1/payments/{id}/cancel`    | Customer bearer | `200 OK`          | Cancel an owned pending payment                      |
+
+Payment objects contain `id`, `order_id`, `user_id`, `provider`, `provider_reference`, `idempotency_key`, `status`, `amount`, `currency`, `failure_reason`, `paid_at`, `created_at`, and `updated_at`. `failure_reason` and `paid_at` are nullable. Payment statuses are `pending`, `paid`, `failed`, `cancelled`, and `refunded`; new payments start as `pending`. `amount` is a two-decimal string copied from the order total at initiation, and `currency` is a three-letter uppercase code defaulting to `USD`. `paid_at` is set when verification succeeds, while `failure_reason` explains a failed verification.
+
+Creating a payment requires `order_id` as a positive integer referencing an order owned by the authenticated customer and `idempotency_key` as a string of `1` to `100` characters using letters, numbers, hyphens, underscores, periods, or colons. The optional `provider` string defaults to `mock` and must name a supported provider. Payment creation is idempotent per customer: repeating the same `idempotency_key` for the same order returns the existing payment with `200 OK` and does not create another record, while reusing a key for a different order returns `409` with `conflict`. Only one payment in `pending` or `paid` status may exist per order, so an order with an active payment rejects new keys with `409` and `conflict`. Unknown or non-pending orders return `404` with `not_found` or `409` with `conflict` respectively, and invalid fields return `422` with `validation_failed`.
+
+The mock provider returns a deterministic `mock_<idempotency_key>` provider reference. Verification records the provider outcome: `pending` payments become `paid` with `paid_at` set, or `failed` with a `failure_reason`. The mock provider treats payments as paid unless the idempotency key starts with `fail_`, in which case verification fails with the reason `Mock payment declined.`. Verifying an already `paid` payment returns it unchanged with `200 OK`, while verifying `failed`, `cancelled`, or `refunded` payments returns `409` with `conflict`. Payment state is independent of order status transitions. Cancelling a `pending` payment moves it to `cancelled`; cancelling any other status returns `409` with `conflict`. Other customers' payments return `404` with `not_found`.
+
+Payment listings return payment objects in `data` with pagination metadata in `meta.pagination`. Supported query parameters are `page` (`1` to `1000000`, default `1`), `per_page` (`1` to `100`, default `20`), `status` (one of the five payment statuses), `order_id` (positive integer), `provider` (up to `32` characters), `sort_by` (`created_at`, `updated_at`, or `amount`, default `created_at`), and `sort_order` (`asc` or `desc`, default `desc`). Customer listings expose only payments owned by the authenticated customer. The administrative listing additionally supports `user_id` as a positive integer filter.
+
+Administrative payment endpoints require an admin bearer token with `manage_payments` permission:
+
+| Method | Path                                      | Authentication | Success  | Purpose                                      |
+| ------ | ----------------------------------------- | -------------- | -------- | -------------------------------------------- |
+| `GET`  | `/api/v1/admin/payments`                  | Admin bearer   | `200 OK` | List all payments with pagination and filters |
+| `GET`  | `/api/v1/admin/payments/{id}`             | Admin bearer   | `200 OK` | Return any payment                           |
+| `POST` | `/api/v1/admin/payments/{id}/verify`      | Admin bearer   | `200 OK` | Verify any pending payment with the provider |
+
+Invalid path IDs return `422` with `validation_failed` and the `id` field, and invalid query parameters return field-level details under `validation_failed`.
+
 ## Compatibility
 
 - Error codes and envelope structure are part of the public API contract.

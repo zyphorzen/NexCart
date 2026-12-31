@@ -172,6 +172,23 @@ Relationships and constraints:
 - `order_items.order_id` references `orders.id` with `ON DELETE CASCADE` and `ON UPDATE CASCADE`, indexed by `idx_order_items_order_id`. `order_items.product_id` references `products.id` with `ON DELETE RESTRICT` and `ON UPDATE CASCADE`, indexed by `idx_order_items_product_id`, preserving product history and preventing deletion of ordered products.
 - `uq_order_items_order_product` ensures each order contains at most one line per product. Order creation, cart clearing, and stock reservation execute inside a single row-locked transaction, and cancellation releases previously reserved stock inside a row-locked transaction.
 
+## Payment Schema
+
+Phase 14 adds the payment records in `backend/migrations`:
+
+| Migration                         | Purpose                                                              |
+| --------------------------------- | -------------------------------------------------------------------- |
+| `0016_create_payments_table.sql`  | Creates `payments` with order ownership, status, idempotency, and provider references |
+
+Relationships and constraints:
+
+- `payments.order_id` references `orders.id` with `ON DELETE RESTRICT` and `ON UPDATE CASCADE`, indexed by `idx_payments_order_id`. Payment records preserve financial history and cannot be orphaned by order deletion.
+- `payments.user_id` references `users.id` with `ON DELETE RESTRICT` and `ON UPDATE CASCADE`, indexed by `idx_payments_user_id`. Storing the owner supports ownership checks and per-customer idempotency without joining through orders on every access.
+- `uq_payments_user_idempotency_key` ensures each customer's idempotency key maps to a single payment record, allowing repeated requests to return the recorded payment instead of creating duplicates.
+- `payments.status` is restricted by `chk_payments_status_valid` to `pending`, `paid`, `failed`, `cancelled`, or `refunded`, and is indexed by `idx_payments_status` for filtered listings. `idx_payments_created_at` supports chronological payment queries.
+- Payment amounts use `DECIMAL(18,2)` with a non-negative check constraint, and `currency` is a three-character code. Provider names and references must be non-empty, `idempotency_key` must be non-empty, and an optional `failure_reason` cannot be blank.
+- Payment creation, idempotency lookups, active-payment checks, and status transitions execute inside row-locked transactions so concurrent requests reconcile against recorded payment state.
+
 ## Migrations
 
 Migration files live in `backend/migrations` and follow the `NNNN_description.sql` naming convention. The project-level rules are documented in `backend/migrations/README.md`. The `nexcart_migrate` executable applies pending migrations and tracks them in the `schema_migrations` table.
