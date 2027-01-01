@@ -2,6 +2,8 @@
 
 NexCart is an omnichannel e-commerce platform for discovering, purchasing, and managing products across customer and administrative experiences. It is organized as a modular monolith with a modern C++ backend, relational MySQL storage, Redis-backed supporting services, and dedicated React applications for customers and administrators.
 
+Phase 20 — Admin Frontend Foundation is complete. The administration application under `frontend/admin` now provides a strict TypeScript and Vite foundation with Tailwind CSS, React Router, and a centralized typed API client that handles response envelopes, bearer tokens, single-retry token refresh, and session failures. Admin sign-in authenticates against the backend, verifies administrative access and permissions, rejects non-admin accounts, persists sessions under an admin-specific storage key, and revokes refresh tokens on sign-out. Protected administration routes redirect to sign-in with return paths, the desktop-oriented layout provides permission-aware navigation and a responsive shell, and the dashboard displays account details, backend health, granted permissions, and module entry points for upcoming phases.
+
 Phase 19 — Customer Account is complete. The customer application now includes a profile page with editable contact details synchronized with the stored session, address management with create, edit, default selection, and deletion, a URL-synchronized order history with status filtering, sorting, and pagination, and order detail pages with delivery tracking and pending-order cancellation. Explicit loading, empty, error, retry, and not-found states cover the account areas.
 
 Phase 18 — Customer Shopping Interface is complete. The customer application now provides a persistent cart with add-to-cart controls on product details, quantity controls, item removal, availability warnings, and server-synchronized totals. The checkout flow supports selecting a saved shipping address or creating one inline, validates address input, places the order, and shows a dedicated order confirmation page. Explicit loading, empty, error, and retry states cover the cart, checkout, and confirmation flows.
@@ -239,4 +241,29 @@ npm run build
 
 `VITE_API_BASE_URL` configures the API base URL and defaults to `/api/v1`, as shown in `frontend/customer/.env.example`.
 
-Admin dashboard tooling is introduced in Phase 20, and containerized orchestration in Phase 30.
+### Admin Dashboard
+
+Prerequisites: Node.js 22 or newer and npm.
+
+The admin application lives in `frontend/admin` and uses React, TypeScript, Vite, and Tailwind CSS. API access goes through the centralized client in `src/api`, while routing, layout, authentication state, permission helpers, and pages live under `src/app`, `src/components`, `src/auth`, `src/admin`, and `src/pages`. During development, Vite serves the dashboard on port `5174` and proxies `/api` requests to `http://127.0.0.1:8080`.
+
+Administrator sign-in is available at `/login`. Successful authentication verifies access through `/api/v1/admin/access` and redirects to the originally requested page or the dashboard. Sessions persist in browser storage under an admin-specific key, expired access tokens are refreshed once automatically on unauthorized responses, sign-out revokes the refresh token before clearing the local session, and customer accounts are rejected. The dashboard at `/` shows the signed-in administrator, backend health, granted permissions, and permission-aware navigation to the product, inventory, order, customer, and analytics modules that are implemented in later phases. All administration routes are protected and redirect unauthenticated visitors to `/login`, and module routes require the matching permission from the admin access response.
+
+```bash
+cd frontend/admin
+npm install
+npm run dev
+```
+
+Run the admin validation gates with:
+
+```bash
+npm run typecheck
+npm run lint
+npm test
+npm run build
+```
+
+`VITE_API_BASE_URL` configures the API base URL and defaults to `/api/v1`, as shown in `frontend/admin/.env.example`.
+
+Containerized orchestration is introduced in Phase 30.
