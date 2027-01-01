@@ -2,9 +2,11 @@ import { describe, expect, it } from "vitest";
 
 import {
   addressFieldErrorsFromDetails,
+  addressToFormValues,
   emptyAddressFormValues,
   hasAddressErrors,
   toCreateAddressInput,
+  toUpdateAddressInput,
   validateAddressForm,
 } from "./addressValidation";
 
@@ -43,6 +45,54 @@ describe("address form validation", () => {
       address_line_1: "123 Market Street",
       city: "San Francisco",
       state: "CA",
+      postal_code: "94105",
+      country_code: "US",
+      is_default: true,
+    });
+  });
+
+  it("converts a saved address into editable values and clears nullable fields", () => {
+    const formValues = addressToFormValues({
+      id: 21,
+      label: "Home",
+      recipient_name: "Budi Buyer",
+      phone: "+1 555 0100",
+      address_line_1: "123 Market Street",
+      address_line_2: "Apt 4B",
+      city: "San Francisco",
+      state: "CA",
+      postal_code: "94105",
+      country_code: "US",
+      is_default: true,
+      created_at: "2026-01-01T00:00:00Z",
+      updated_at: "2026-01-01T00:00:00Z",
+    });
+    expect(formValues).toEqual({
+      label: "Home",
+      recipient_name: "Budi Buyer",
+      phone: "+1 555 0100",
+      address_line_1: "123 Market Street",
+      address_line_2: "Apt 4B",
+      city: "San Francisco",
+      state: "CA",
+      postal_code: "94105",
+      country_code: "US",
+      is_default: true,
+    });
+    expect(
+      toUpdateAddressInput({
+        ...formValues,
+        address_line_2: "   ",
+        state: " ",
+      }),
+    ).toEqual({
+      label: "Home",
+      recipient_name: "Budi Buyer",
+      phone: "+1 555 0100",
+      address_line_1: "123 Market Street",
+      address_line_2: null,
+      city: "San Francisco",
+      state: null,
       postal_code: "94105",
       country_code: "US",
       is_default: true,

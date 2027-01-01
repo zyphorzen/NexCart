@@ -17,6 +17,8 @@ interface AddressFormProps {
   onSubmit: (input: CreateAddressInput) => Promise<void>;
   onCancel?: (() => void) | undefined;
   submitLabel: string;
+  initialValues?: AddressFormValues | undefined;
+  buildInput?: ((values: AddressFormValues) => CreateAddressInput) | undefined;
 }
 
 interface AddressTextFieldProps {
@@ -81,8 +83,14 @@ function AddressTextField({
   );
 }
 
-export function AddressForm({ onSubmit, onCancel, submitLabel }: AddressFormProps) {
-  const [values, setValues] = useState<AddressFormValues>(emptyAddressFormValues);
+export function AddressForm({
+  onSubmit,
+  onCancel,
+  submitLabel,
+  initialValues,
+  buildInput,
+}: AddressFormProps) {
+  const [values, setValues] = useState<AddressFormValues>(initialValues ?? emptyAddressFormValues);
   const [errors, setErrors] = useState<AddressFieldErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -115,8 +123,9 @@ export function AddressForm({ onSubmit, onCancel, submitLabel }: AddressFormProp
 
     setSubmitting(true);
     try {
-      await onSubmit(toCreateAddressInput(values));
-      setValues(emptyAddressFormValues);
+      const input = (buildInput ?? toCreateAddressInput)(values);
+      await onSubmit(input);
+      setValues(initialValues ?? emptyAddressFormValues);
       setErrors({});
     } catch (caught: unknown) {
       if (caught instanceof ApiError) {

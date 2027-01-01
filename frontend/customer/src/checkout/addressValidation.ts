@@ -1,4 +1,4 @@
-import type { ApiErrorDetail, CreateAddressInput } from "../api/types";
+import type { Address, ApiErrorDetail, CreateAddressInput } from "../api/types";
 import { fieldErrorsFromDetails, isValidPhone } from "../auth/validation";
 
 export interface AddressFormValues {
@@ -105,6 +105,38 @@ export function toCreateAddressInput(values: AddressFormValues): CreateAddressIn
     input.state = state;
   }
   return input;
+}
+
+export function addressToFormValues(address: Address): AddressFormValues {
+  return {
+    label: address.label,
+    recipient_name: address.recipient_name,
+    phone: address.phone,
+    address_line_1: address.address_line_1,
+    address_line_2: address.address_line_2 ?? "",
+    city: address.city,
+    state: address.state ?? "",
+    postal_code: address.postal_code,
+    country_code: address.country_code,
+    is_default: address.is_default,
+  };
+}
+
+export function toUpdateAddressInput(values: AddressFormValues): CreateAddressInput {
+  const addressLine2 = values.address_line_2.trim();
+  const state = values.state.trim();
+  return {
+    label: values.label.trim(),
+    recipient_name: values.recipient_name.trim(),
+    phone: values.phone.trim(),
+    address_line_1: values.address_line_1.trim(),
+    address_line_2: addressLine2.length > 0 ? addressLine2 : null,
+    city: values.city.trim(),
+    state: state.length > 0 ? state : null,
+    postal_code: values.postal_code.trim(),
+    country_code: values.country_code.trim().toUpperCase(),
+    is_default: values.is_default,
+  };
 }
 
 export function addressFieldErrorsFromDetails(details: readonly ApiErrorDetail[]): AddressFieldErrors {

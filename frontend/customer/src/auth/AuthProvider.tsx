@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState, useSyncExternalStore, type R
 
 import { fetchCurrentUser, loginAccount, registerAccount } from "../api/auth";
 import { ApiError } from "../api/errors";
-import type { LoginInput, RegisterInput } from "../api/types";
+import type { LoginInput, RegisterInput, User } from "../api/types";
 import { AuthContext, type AuthContextValue, type AuthStatus } from "./authContext";
 import { terminateSession } from "./runtime";
 import { authSessionStore } from "./sessionStore";
@@ -71,6 +71,10 @@ export function AuthProvider({ children }: AuthProviderProps) {
     await terminateSession();
   }, []);
 
+  const updateUser = useCallback((user: User): void => {
+    authSessionStore.updateUser(user);
+  }, []);
+
   const status: AuthStatus =
     session === null ? "unauthenticated" : initializing ? "initializing" : "authenticated";
 
@@ -81,8 +85,9 @@ export function AuthProvider({ children }: AuthProviderProps) {
       login,
       register,
       logout,
+      updateUser,
     }),
-    [status, session, login, register, logout],
+    [status, session, login, register, logout, updateUser],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

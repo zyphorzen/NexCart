@@ -1,14 +1,18 @@
 import type { RouteObject } from "react-router-dom";
 
+import { AccountLayout } from "../components/account/AccountLayout";
 import { ProtectedRoute } from "../components/auth/ProtectedRoute";
 import { CustomerLayout } from "../components/layout/CustomerLayout";
 import { AccountPage } from "../pages/AccountPage";
+import { AddressesPage } from "../pages/AddressesPage";
 import { CartPage } from "../pages/CartPage";
 import { CheckoutPage } from "../pages/CheckoutPage";
 import { HomePage } from "../pages/HomePage";
 import { LoginPage } from "../pages/LoginPage";
 import { NotFoundPage } from "../pages/NotFoundPage";
 import { OrderConfirmationPage } from "../pages/OrderConfirmationPage";
+import { OrderDetailPage } from "../pages/OrderDetailPage";
+import { OrdersPage } from "../pages/OrdersPage";
 import { ProductDetailPage } from "../pages/ProductDetailPage";
 import { ProductListPage } from "../pages/ProductListPage";
 import { RegisterPage } from "../pages/RegisterPage";
@@ -43,7 +47,25 @@ export const appRoutes: RouteObject[] = [
         children: [
           {
             path: "account",
-            element: <AccountPage />,
+            element: <AccountLayout />,
+            children: [
+              {
+                index: true,
+                element: <AccountPage />,
+              },
+              {
+                path: "addresses",
+                element: <AddressesPage />,
+              },
+              {
+                path: "orders",
+                element: <OrdersPage />,
+              },
+              {
+                path: "orders/:id",
+                element: <OrderDetailPage />,
+              },
+            ],
           },
           {
             path: "cart",

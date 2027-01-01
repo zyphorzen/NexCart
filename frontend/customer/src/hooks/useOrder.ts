@@ -18,6 +18,7 @@ interface StoredOrderState {
 export interface OrderResult {
   state: OrderState;
   retry: () => void;
+  replaceOrder: (order: Order) => void;
 }
 
 function isAbortError(error: unknown): boolean {
@@ -77,5 +78,15 @@ export function useOrder(orderId: number | null): OrderResult {
     setAttempt((current) => current + 1);
   }, [requestKey]);
 
-  return { state, retry };
+  const replaceOrder = useCallback(
+    (order: Order) => {
+      if (orderId === null) {
+        return;
+      }
+      setStored({ requestKey, state: { status: "success", order } });
+    },
+    [orderId, requestKey],
+  );
+
+  return { state, retry, replaceOrder };
 }

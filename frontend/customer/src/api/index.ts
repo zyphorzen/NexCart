@@ -31,6 +31,8 @@ export type {
   LoginInput,
   Order,
   OrderItem,
+  OrderListQuery,
+  OrderSortField,
   OrderStatus,
   Pagination,
   Product,
@@ -40,6 +42,8 @@ export type {
   RegisterInput,
   ShippingAddress,
   SortOrder,
+  UpdateAddressInput,
+  UpdateProfileInput,
   User,
   UserRole,
 } from "./types";

@@ -148,6 +148,7 @@ The customer application and admin dashboard are independent React, TypeScript, 
 - The customer authentication interface from Phase 16 provides registration and login pages, a persisted session store, automatic access-token refresh through the centralized API client, authentication context, protected routes with return paths, and sign-out that revokes the refresh token.
 - The customer product interface from Phase 17 provides catalog homepage discovery, a URL-synchronized product listing with search, category, price, sorting, and pagination controls, product detail pages with image galleries, and explicit loading, empty, error, retry, and not-found states.
 - The customer shopping interface from Phase 18 adds a server-synchronized cart context, product add-to-cart controls, a cart page with quantity and removal controls, a checkout page with saved address selection and inline address creation, and an order confirmation page backed by the cart, user address, and order APIs.
+- The customer account interface from Phase 19 adds a profile editor synchronized with the session store, address management with create, edit, default selection, and deletion, a URL-synchronized order history with status filtering, sorting, and pagination, and order detail pages with tracking stages and pending-order cancellation.
 - The customer application becomes an installable PWA in Phase 26.
 
 ## Deployment Topology

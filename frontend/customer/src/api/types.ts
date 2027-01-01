@@ -73,6 +73,12 @@ export interface LoginInput {
   password: string;
 }
 
+export interface UpdateProfileInput {
+  email?: string;
+  full_name?: string;
+  phone?: string | null;
+}
+
 export interface Category {
   id: number;
   parent_id: number | null;
@@ -177,13 +183,15 @@ export interface CreateAddressInput {
   recipient_name: string;
   phone: string;
   address_line_1: string;
-  address_line_2?: string;
+  address_line_2?: string | null;
   city: string;
-  state?: string;
+  state?: string | null;
   postal_code: string;
   country_code: string;
   is_default?: boolean;
 }
+
+export type UpdateAddressInput = Partial<CreateAddressInput>;
 
 export type OrderStatus =
   | "pending"
@@ -228,4 +236,14 @@ export interface Order {
   cancelled_at: string | null;
   created_at: string;
   updated_at: string;
+}
+
+export type OrderSortField = "created_at" | "updated_at" | "total_amount";
+
+export interface OrderListQuery {
+  page?: number;
+  per_page?: number;
+  status?: OrderStatus;
+  sort_by?: OrderSortField;
+  sort_order?: SortOrder;
 }
