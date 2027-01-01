@@ -6,6 +6,7 @@ export interface AdminSection {
   description: string;
   permission: AdminPermission;
   phase: string;
+  available?: boolean;
 }
 
 export const adminSections: readonly AdminSection[] = [
@@ -15,6 +16,7 @@ export const adminSections: readonly AdminSection[] = [
     description: "Create, edit, and organize catalog products, categories, and images.",
     permission: "manage_products",
     phase: "Phase 21",
+    available: true,
   },
   {
     path: "/inventory",

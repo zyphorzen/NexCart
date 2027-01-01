@@ -96,7 +96,9 @@ export function DashboardPage() {
                 >
                   <h3 className="text-base font-semibold text-slate-900">{section.label}</h3>
                   <p className="mt-2 text-sm leading-6 text-slate-600">{section.description}</p>
-                  <p className="mt-3 text-xs font-medium text-slate-500">{section.phase}</p>
+                  <p className="mt-3 text-xs font-medium text-slate-500">
+                    {section.available === true ? "Available now" : section.phase}
+                  </p>
                 </Link>
               </li>
             ))}

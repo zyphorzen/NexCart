@@ -4,23 +4,28 @@ import { adminSections } from "../admin/sections";
 import { ProtectedRoute } from "../components/auth/ProtectedRoute";
 import { RequirePermission } from "../components/auth/RequirePermission";
 import { AdminLayout } from "../components/layout/AdminLayout";
+import { CategoriesPage } from "../pages/CategoriesPage";
 import { DashboardPage } from "../pages/DashboardPage";
 import { LoginPage } from "../pages/LoginPage";
 import { ModulePlaceholderPage } from "../pages/ModulePlaceholderPage";
 import { NotFoundPage } from "../pages/NotFoundPage";
+import { ProductFormPage } from "../pages/ProductFormPage";
+import { ProductsPage } from "../pages/ProductsPage";
 
-const moduleRoutes: RouteObject[] = adminSections.map((section) => ({
-  path: section.path.replace(/^\//u, ""),
-  element: (
-    <RequirePermission permission={section.permission}>
-      <ModulePlaceholderPage
-        title={section.label}
-        description={section.description}
-        phase={section.phase}
-      />
-    </RequirePermission>
-  ),
-}));
+const placeholderRoutes: RouteObject[] = adminSections
+  .filter((section) => section.available !== true)
+  .map((section) => ({
+    path: section.path.replace(/^\//u, ""),
+    element: (
+      <RequirePermission permission={section.permission}>
+        <ModulePlaceholderPage
+          title={section.label}
+          description={section.description}
+          phase={section.phase}
+        />
+      </RequirePermission>
+    ),
+  }));
 
 export const appRoutes: RouteObject[] = [
   {
@@ -37,7 +42,39 @@ export const appRoutes: RouteObject[] = [
             index: true,
             element: <DashboardPage />,
           },
-          ...moduleRoutes,
+          {
+            path: "products",
+            element: (
+              <RequirePermission permission="manage_products">
+                <ProductsPage />
+              </RequirePermission>
+            ),
+          },
+          {
+            path: "products/new",
+            element: (
+              <RequirePermission permission="manage_products">
+                <ProductFormPage />
+              </RequirePermission>
+            ),
+          },
+          {
+            path: "products/categories",
+            element: (
+              <RequirePermission permission="manage_categories">
+                <CategoriesPage />
+              </RequirePermission>
+            ),
+          },
+          {
+            path: "products/:id/edit",
+            element: (
+              <RequirePermission permission="manage_products">
+                <ProductFormPage />
+              </RequirePermission>
+            ),
+          },
+          ...placeholderRoutes,
           {
             path: "*",
             element: <NotFoundPage />,

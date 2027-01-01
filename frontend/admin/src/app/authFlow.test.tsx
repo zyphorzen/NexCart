@@ -142,6 +142,12 @@ describe("admin authentication flow", () => {
       if (path === "/api/v1/admin/access" && method === "GET") {
         return Promise.resolve(successResponse(fullAccess));
       }
+      if (path === "/api/v1/admin/products" && method === "GET") {
+        return Promise.resolve(successResponse([]));
+      }
+      if (path === "/api/v1/admin/categories" && method === "GET") {
+        return Promise.resolve(successResponse([]));
+      }
       if (path === "/api/v1/health" && method === "GET") {
         return Promise.resolve(successResponse({ status: "ok", database: "up" }));
       }
