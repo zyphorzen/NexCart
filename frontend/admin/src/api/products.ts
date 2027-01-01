@@ -54,6 +54,25 @@ export function fetchAdminProduct(id: number, signal?: AbortSignal): Promise<Api
   return apiClient.get<Product>("/admin/products/" + String(id), signal === undefined ? {} : { signal });
 }
 
+export async function fetchAllAdminProducts(signal?: AbortSignal): Promise<Product[]> {
+  const products: Product[] = [];
+  let page = 1;
+  let totalPages = 1;
+  while (page <= totalPages && page <= 100) {
+    const response = await fetchAdminProducts(
+      { page, per_page: 100, sort_by: "created_at", sort_order: "desc" },
+      signal,
+    );
+    products.push(...response.data);
+    totalPages = response.meta?.pagination?.total_pages ?? 1;
+    if (response.data.length === 0) {
+      break;
+    }
+    page += 1;
+  }
+  return products;
+}
+
 export function createAdminProduct(input: CreateProductInput): Promise<ApiResponse<Product>> {
   return apiClient.post<Product>("/admin/products", input);
 }

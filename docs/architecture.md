@@ -150,6 +150,7 @@ The customer application and admin dashboard are independent React, TypeScript, 
 - The customer shopping interface from Phase 18 adds a server-synchronized cart context, product add-to-cart controls, a cart page with quantity and removal controls, a checkout page with saved address selection and inline address creation, and an order confirmation page backed by the cart, user address, and order APIs.
 - The customer account interface from Phase 19 adds a profile editor synchronized with the session store, address management with create, edit, default selection, and deletion, a URL-synchronized order history with status filtering, sorting, and pagination, and order detail pages with tracking stages and pending-order cancellation.
 - The admin dashboard foundation from Phase 20 provides a strict TypeScript and Vite application with Tailwind CSS, React Router, a centralized typed API client with automatic token refresh, admin-only authentication verified through `/api/v1/auth/login` and `/api/v1/admin/access`, protected routes with return paths, permission-aware navigation and module guards, and a desktop-oriented shell with backend health and module entry points.
+- The admin inventory interface from Phase 22 adds a URL-synchronized stock overview with product lookup, low-stock indicators, filtering, sorting, and pagination, plus product inventory detail pages with threshold updates, signed stock adjustments, conflict handling, and paginated adjustment history.
 - The customer application becomes an installable PWA in Phase 26.
 
 ## Deployment Topology

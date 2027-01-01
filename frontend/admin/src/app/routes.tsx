@@ -6,6 +6,8 @@ import { RequirePermission } from "../components/auth/RequirePermission";
 import { AdminLayout } from "../components/layout/AdminLayout";
 import { CategoriesPage } from "../pages/CategoriesPage";
 import { DashboardPage } from "../pages/DashboardPage";
+import { InventoryDetailPage } from "../pages/InventoryDetailPage";
+import { InventoryPage } from "../pages/InventoryPage";
 import { LoginPage } from "../pages/LoginPage";
 import { ModulePlaceholderPage } from "../pages/ModulePlaceholderPage";
 import { NotFoundPage } from "../pages/NotFoundPage";
@@ -71,6 +73,22 @@ export const appRoutes: RouteObject[] = [
             element: (
               <RequirePermission permission="manage_products">
                 <ProductFormPage />
+              </RequirePermission>
+            ),
+          },
+          {
+            path: "inventory",
+            element: (
+              <RequirePermission permission="manage_inventory">
+                <InventoryPage />
+              </RequirePermission>
+            ),
+          },
+          {
+            path: "inventory/:productId",
+            element: (
+              <RequirePermission permission="manage_inventory">
+                <InventoryDetailPage />
               </RequirePermission>
             ),
           },

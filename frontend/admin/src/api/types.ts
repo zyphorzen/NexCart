@@ -118,6 +118,11 @@ export interface Product {
 export type SortOrder = "asc" | "desc";
 export type ProductSortField = "name" | "price" | "created_at" | "updated_at";
 export type CategorySortField = "name" | "created_at" | "updated_at";
+export type InventorySortField =
+  | "product_id"
+  | "quantity_on_hand"
+  | "quantity_available"
+  | "updated_at";
 
 export interface AdminProductListQuery {
   page?: number;
@@ -169,3 +174,48 @@ export interface CreateCategoryInput {
 }
 
 export type UpdateCategoryInput = Partial<CreateCategoryInput>;
+
+export interface InventoryItem {
+  id: number;
+  product_id: number;
+  quantity_on_hand: number;
+  quantity_reserved: number;
+  quantity_available: number;
+  low_stock_threshold: number;
+  is_low_stock: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface InventoryAdjustment {
+  id: number;
+  product_id: number;
+  delta: number;
+  quantity_before: number;
+  quantity_after: number;
+  reason: string | null;
+  created_at: string;
+}
+
+export interface AdminInventoryListQuery {
+  page?: number;
+  per_page?: number;
+  product_id?: number;
+  low_stock?: boolean;
+  sort_by?: InventorySortField;
+  sort_order?: SortOrder;
+}
+
+export interface InventoryAdjustmentListQuery {
+  page?: number;
+  per_page?: number;
+}
+
+export interface UpdateInventoryInput {
+  low_stock_threshold: number;
+}
+
+export interface CreateInventoryAdjustmentInput {
+  delta: number;
+  reason?: string | null;
+}

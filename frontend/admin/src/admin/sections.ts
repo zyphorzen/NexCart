@@ -24,6 +24,7 @@ export const adminSections: readonly AdminSection[] = [
     description: "Review stock levels, adjust quantities, and inspect stock history.",
     permission: "manage_inventory",
     phase: "Phase 22",
+    available: true,
   },
   {
     path: "/orders",
