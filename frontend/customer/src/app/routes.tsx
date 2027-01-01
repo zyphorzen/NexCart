@@ -6,6 +6,8 @@ import { AccountPage } from "../pages/AccountPage";
 import { HomePage } from "../pages/HomePage";
 import { LoginPage } from "../pages/LoginPage";
 import { NotFoundPage } from "../pages/NotFoundPage";
+import { ProductDetailPage } from "../pages/ProductDetailPage";
+import { ProductListPage } from "../pages/ProductListPage";
 import { RegisterPage } from "../pages/RegisterPage";
 
 export const appRoutes: RouteObject[] = [
@@ -16,6 +18,14 @@ export const appRoutes: RouteObject[] = [
       {
         index: true,
         element: <HomePage />,
+      },
+      {
+        path: "products",
+        element: <ProductListPage />,
+      },
+      {
+        path: "products/:id",
+        element: <ProductDetailPage />,
       },
       {
         path: "login",

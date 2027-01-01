@@ -72,3 +72,61 @@ export interface LoginInput {
   email: string;
   password: string;
 }
+
+export interface Category {
+  id: number;
+  parent_id: number | null;
+  name: string;
+  slug: string;
+  description: string | null;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ProductImage {
+  id: number;
+  url: string;
+  alt_text: string | null;
+  sort_order: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface Product {
+  id: number;
+  category_id: number;
+  name: string;
+  slug: string;
+  sku: string;
+  description: string | null;
+  price: string;
+  is_active: boolean;
+  images: ProductImage[];
+  created_at: string;
+  updated_at: string;
+}
+
+export type ProductSortField = "name" | "price" | "created_at" | "updated_at";
+export type CategorySortField = "name" | "created_at" | "updated_at";
+export type SortOrder = "asc" | "desc";
+
+export interface ProductListQuery {
+  page?: number;
+  per_page?: number;
+  search?: string;
+  category_id?: number;
+  min_price?: string;
+  max_price?: string;
+  sort_by?: ProductSortField;
+  sort_order?: SortOrder;
+}
+
+export interface CategoryListQuery {
+  page?: number;
+  per_page?: number;
+  search?: string;
+  parent_id?: number;
+  sort_by?: CategorySortField;
+  sort_order?: SortOrder;
+}
