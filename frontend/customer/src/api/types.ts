@@ -130,3 +130,102 @@ export interface CategoryListQuery {
   sort_by?: CategorySortField;
   sort_order?: SortOrder;
 }
+
+export interface CartItem {
+  id: number;
+  product_id: number;
+  name: string;
+  slug: string;
+  sku: string;
+  price: string;
+  quantity: number;
+  line_total: string;
+  available_quantity: number;
+  is_available: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface Cart {
+  id: number;
+  user_id: number;
+  items: CartItem[];
+  total_quantity: number;
+  subtotal: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface Address {
+  id: number;
+  label: string;
+  recipient_name: string;
+  phone: string;
+  address_line_1: string;
+  address_line_2: string | null;
+  city: string;
+  state: string | null;
+  postal_code: string;
+  country_code: string;
+  is_default: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CreateAddressInput {
+  label?: string;
+  recipient_name: string;
+  phone: string;
+  address_line_1: string;
+  address_line_2?: string;
+  city: string;
+  state?: string;
+  postal_code: string;
+  country_code: string;
+  is_default?: boolean;
+}
+
+export type OrderStatus =
+  | "pending"
+  | "confirmed"
+  | "processing"
+  | "shipped"
+  | "delivered"
+  | "cancelled";
+
+export interface ShippingAddress {
+  recipient_name: string;
+  phone: string;
+  address_line_1: string;
+  address_line_2: string | null;
+  city: string;
+  state: string | null;
+  postal_code: string;
+  country_code: string;
+}
+
+export interface OrderItem {
+  id: number;
+  product_id: number;
+  product_name: string;
+  product_slug: string;
+  product_sku: string;
+  unit_price: string;
+  quantity: number;
+  line_total: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface Order {
+  id: number;
+  user_id: number;
+  status: OrderStatus;
+  subtotal: string;
+  total_amount: string;
+  shipping_address: ShippingAddress;
+  items: OrderItem[];
+  cancelled_at: string | null;
+  created_at: string;
+  updated_at: string;
+}

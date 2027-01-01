@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { AuthSession, User } from "../api/types";
+import type { AuthSession, Cart, User } from "../api/types";
 import { AuthProvider } from "../auth/AuthProvider";
 import { AUTH_STORAGE_KEY, authSessionStore } from "../auth/sessionStore";
 import { AppRoutes } from "./AppRoutes";
@@ -26,6 +26,16 @@ const budiSession: AuthSession = {
   refresh_token: "refresh-1",
   expires_in: 900,
   user: budi,
+};
+
+const emptyCart: Cart = {
+  id: 1,
+  user_id: budi.id,
+  items: [],
+  total_quantity: 0,
+  subtotal: "0.00",
+  created_at: "2026-01-01T00:00:00Z",
+  updated_at: "2026-01-01T00:00:00Z",
 };
 
 function mockResponse(status: number, body?: unknown): Response {
@@ -92,6 +102,9 @@ describe("customer authentication flow", () => {
       if (requestUrl(input) === "/api/v1/auth/login" && init?.method === "POST") {
         return Promise.resolve(mockResponse(200, { success: true, data: budiSession }));
       }
+      if (requestUrl(input) === "/api/v1/cart" && init?.method === "GET") {
+        return Promise.resolve(mockResponse(200, { success: true, data: emptyCart }));
+      }
       throw new Error(`Unexpected request: ${requestUrl(input)}`);
     });
     vi.stubGlobal("fetch", fetchMock);
@@ -153,6 +166,9 @@ describe("customer authentication flow", () => {
   it("registers a customer account and maps validation errors from the API", async () => {
     const fetchMock = vi.fn<typeof fetch>();
     fetchMock.mockImplementation((input, init) => {
+      if (requestUrl(input) === "/api/v1/cart" && init?.method === "GET") {
+        return Promise.resolve(mockResponse(200, { success: true, data: emptyCart }));
+      }
       if (requestUrl(input) !== "/api/v1/auth/register" || init?.method !== "POST") {
         throw new Error(`Unexpected request: ${requestUrl(input)}`);
       }
@@ -193,8 +209,9 @@ describe("customer authentication flow", () => {
     await user.click(screen.getByRole("button", { name: "Create account" }));
 
     expect(await screen.findByRole("heading", { name: "Welcome, Budi Buyer" })).toBeInTheDocument();
-    expect(fetchMock).toHaveBeenCalledTimes(2);
-    expect(requestBody(fetchMock.mock.calls[1]?.[1])).toEqual({
+    const registerCalls = fetchMock.mock.calls.filter(([input]) => requestUrl(input) === "/api/v1/auth/register");
+    expect(registerCalls).toHaveLength(2);
+    expect(requestBody(registerCalls[1]?.[1])).toEqual({
       email: "budi@example.com",
       password: "secret-pass",
       full_name: "Budi Buyer",
@@ -237,6 +254,9 @@ describe("customer authentication flow", () => {
         expect(headers?.Authorization).toBe("Bearer access-2");
         expect(requestBody(init)).toEqual({ refresh_token: "refresh-2" });
         return Promise.resolve(mockResponse(204));
+      }
+      if (url === "/api/v1/cart" && init?.method === "GET") {
+        return Promise.resolve(mockResponse(200, { success: true, data: emptyCart }));
       }
       throw new Error(`Unexpected request: ${url}`);
     });

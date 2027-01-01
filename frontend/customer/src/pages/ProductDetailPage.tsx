@@ -2,6 +2,7 @@ import { Link, useParams } from "react-router-dom";
 
 import { formatPrice } from "../catalog/format";
 import { parsePositiveInteger } from "../catalog/productQuery";
+import { AddToCartPanel } from "../components/cart/AddToCartPanel";
 import { ProductImageGallery } from "../components/catalog/ProductImageGallery";
 import { useProduct } from "../hooks/useProduct";
 
@@ -126,6 +127,8 @@ export function ProductDetailPage() {
               <dd className="mt-1 text-sm font-medium text-slate-900">Available in catalog</dd>
             </div>
           </dl>
+
+          <AddToCartPanel productId={product.id} productName={product.name} />
 
           <div className="flex flex-wrap gap-3">
             <Link

@@ -69,4 +69,5 @@ Execution rules:
 | 15       | Complete |
 | 16       | Complete |
 | 17       | Complete |
-| 18 to 32 | Planned  |
+| 18       | Complete |
+| 19 to 32 | Planned  |

@@ -2,6 +2,8 @@
 
 NexCart is an omnichannel e-commerce platform for discovering, purchasing, and managing products across customer and administrative experiences. It is organized as a modular monolith with a modern C++ backend, relational MySQL storage, Redis-backed supporting services, and dedicated React applications for customers and administrators.
 
+Phase 18 — Customer Shopping Interface is complete. The customer application now provides a persistent cart with add-to-cart controls on product details, quantity controls, item removal, availability warnings, and server-synchronized totals. The checkout flow supports selecting a saved shipping address or creating one inline, validates address input, places the order, and shows a dedicated order confirmation page. Explicit loading, empty, error, and retry states cover the cart, checkout, and confirmation flows.
+
 Phase 17 — Customer Product Interface is complete. The customer application now provides a responsive catalog homepage with categories, featured products, and search, a product listing page with URL-synchronized search, category, price, sorting, and pagination controls, and product detail pages with image galleries, descriptions, pricing, and SKU details. Explicit loading, empty, error, retry, and not-found states cover the catalog flows.
 
 Phase 16 — Customer Authentication UI is complete. The customer application under `frontend/customer` now includes registration and sign-in pages, application-wide authentication state, protected account routes with post-login redirects, and persistent token management backed by browser storage. The centralized API client attaches bearer tokens, retries unauthorized requests once after refreshing the access token, and clears rejected sessions, while logout revokes the refresh token and clears the local session. The header reflects authentication state and exposes account navigation, and the protected account page displays the signed-in customer's details with a sign-out action, building on the customer frontend foundation from Phase 15 and the identity, authorization, user, category, catalog, inventory, cart, order, and payment foundations from earlier phases.
@@ -86,7 +88,9 @@ Phase 14 — Payment Foundation is complete. Payment records are stored in MySQL
 │       │   ├── api/
 │       │   ├── app/
 │       │   ├── auth/
+│       │   ├── cart/
 │       │   ├── catalog/
+│       │   ├── checkout/
 │       │   ├── components/
 │       │   ├── config/
 │       │   ├── hooks/
@@ -212,6 +216,8 @@ The customer application lives in `frontend/customer` and uses React, TypeScript
 Registration is available at `/register` and sign-in at `/login`. The `/account` route is protected and redirects unauthenticated visitors to `/login`, returning them to their original destination after authentication. Sessions persist in browser storage, expired access tokens are refreshed once automatically on unauthorized responses, and sign-out revokes the refresh token before clearing the local session. Tests cover the API client, session store, form validation, and complete authentication flows.
 
 The catalog is available at `/products`, with search, category, price, sorting, and pagination state synchronized to the URL. Product details live at `/products/{id}` with an image gallery and full product metadata. The homepage presents active categories, featured products, catalog search, and backend health status.
+
+Authenticated customers can add products to their cart from product details, manage quantities and removals at `/cart`, choose or create a shipping address at `/checkout`, and view the resulting order at `/orders/{id}/confirmation`. The header displays the current cart quantity and protected shopping routes redirect unauthenticated visitors to sign in.
 
 ```bash
 cd frontend/customer
