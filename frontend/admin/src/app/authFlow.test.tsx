@@ -333,6 +333,9 @@ describe("admin authentication flow", () => {
       if (path === "/api/v1/health" && method === "GET") {
         return Promise.resolve(successResponse({ status: "ok", database: "up" }));
       }
+      if (path === "/api/v1/admin/orders" && method === "GET") {
+        return Promise.resolve(successResponse([]));
+      }
       throw new Error(`Unexpected request: ${method} ${path}`);
     });
     vi.stubGlobal("fetch", fetchMock);
@@ -350,7 +353,7 @@ describe("admin authentication flow", () => {
 
     await user.click(within(navigation).getByRole("link", { name: "Orders" }));
     expect(await screen.findByRole("heading", { name: "Orders", level: 1 })).toBeInTheDocument();
-    expect(screen.getByText(/Phase 23/u)).toBeInTheDocument();
+    expect(await screen.findByText("No orders found")).toBeInTheDocument();
   });
 
   it("denies restricted module routes without the required permission", async () => {

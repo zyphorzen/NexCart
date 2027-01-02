@@ -11,6 +11,8 @@ import { InventoryPage } from "../pages/InventoryPage";
 import { LoginPage } from "../pages/LoginPage";
 import { ModulePlaceholderPage } from "../pages/ModulePlaceholderPage";
 import { NotFoundPage } from "../pages/NotFoundPage";
+import { OrderDetailPage } from "../pages/OrderDetailPage";
+import { OrdersPage } from "../pages/OrdersPage";
 import { ProductFormPage } from "../pages/ProductFormPage";
 import { ProductsPage } from "../pages/ProductsPage";
 
@@ -89,6 +91,22 @@ export const appRoutes: RouteObject[] = [
             element: (
               <RequirePermission permission="manage_inventory">
                 <InventoryDetailPage />
+              </RequirePermission>
+            ),
+          },
+          {
+            path: "orders",
+            element: (
+              <RequirePermission permission="manage_orders">
+                <OrdersPage />
+              </RequirePermission>
+            ),
+          },
+          {
+            path: "orders/:id",
+            element: (
+              <RequirePermission permission="manage_orders">
+                <OrderDetailPage />
               </RequirePermission>
             ),
           },

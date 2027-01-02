@@ -74,4 +74,5 @@ Execution rules:
 | 20       | Complete |
 | 21       | Complete |
 | 22       | Complete |
-| 23 to 32 | Planned  |
+| 23       | Complete |
+| 24 to 32 | Planned  |

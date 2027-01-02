@@ -219,3 +219,94 @@ export interface CreateInventoryAdjustmentInput {
   delta: number;
   reason?: string | null;
 }
+
+export type OrderStatus =
+  | "pending"
+  | "confirmed"
+  | "processing"
+  | "shipped"
+  | "delivered"
+  | "cancelled";
+
+export type OrderSortField = "created_at" | "updated_at" | "total_amount";
+
+export interface ShippingAddress {
+  recipient_name: string;
+  phone: string;
+  address_line_1: string;
+  address_line_2: string | null;
+  city: string;
+  state: string | null;
+  postal_code: string;
+  country_code: string;
+}
+
+export interface OrderItem {
+  id: number;
+  product_id: number;
+  product_name: string;
+  product_slug: string;
+  product_sku: string;
+  unit_price: string;
+  quantity: number;
+  line_total: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface Order {
+  id: number;
+  user_id: number;
+  status: OrderStatus;
+  subtotal: string;
+  total_amount: string;
+  shipping_address: ShippingAddress;
+  items: OrderItem[];
+  cancelled_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface AdminOrderListQuery {
+  page?: number;
+  per_page?: number;
+  status?: OrderStatus;
+  user_id?: number;
+  sort_by?: OrderSortField;
+  sort_order?: SortOrder;
+}
+
+export interface UpdateOrderStatusInput {
+  status: OrderStatus;
+}
+
+export type PaymentStatus = "pending" | "paid" | "failed" | "cancelled" | "refunded";
+
+export type PaymentSortField = "created_at" | "updated_at" | "amount";
+
+export interface Payment {
+  id: number;
+  order_id: number;
+  user_id: number;
+  provider: string;
+  provider_reference: string;
+  idempotency_key: string;
+  status: PaymentStatus;
+  amount: string;
+  currency: string;
+  failure_reason: string | null;
+  paid_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface AdminPaymentListQuery {
+  page?: number;
+  per_page?: number;
+  status?: PaymentStatus;
+  order_id?: number;
+  user_id?: number;
+  provider?: string;
+  sort_by?: PaymentSortField;
+  sort_order?: SortOrder;
+}

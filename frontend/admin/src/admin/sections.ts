@@ -32,6 +32,7 @@ export const adminSections: readonly AdminSection[] = [
     description: "Process orders, update statuses, verify payments, and handle cancellations.",
     permission: "manage_orders",
     phase: "Phase 23",
+    available: true,
   },
   {
     path: "/customers",
