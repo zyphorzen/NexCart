@@ -177,3 +177,5 @@ request "/api/v1/admin/payments" "$customer_token" "403" "forbidden"
 request "/api/v1/admin/payments/not-a-number" "$admin_token" "422" "validation_failed" '"field"[[:space:]]*:[[:space:]]*"id"'
 request "/api/v1/admin/payments/not-a-number/verify" "$admin_token" "422" "validation_failed" '"field"[[:space:]]*:[[:space:]]*"id"' "POST"
 request "/api/v1/admin/payments?page=0" "$admin_token" "422" "validation_failed" '"field"[[:space:]]*:[[:space:]]*"page"'
+request "/api/v1/admin/analytics" "" "401" "unauthorized"
+request "/api/v1/admin/analytics" "$customer_token" "403" "forbidden"

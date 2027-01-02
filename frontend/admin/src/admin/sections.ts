@@ -48,5 +48,6 @@ export const adminSections: readonly AdminSection[] = [
     description: "Track sales, revenue, orders, products, and inventory performance.",
     permission: "view_analytics",
     phase: "Phase 25",
+    available: true,
   },
 ];

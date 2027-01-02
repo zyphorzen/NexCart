@@ -377,6 +377,18 @@ Administrative payment endpoints require an admin bearer token with `manage_paym
 
 Invalid path IDs return `422` with `validation_failed` and the `id` field, and invalid query parameters return field-level details under `validation_failed`.
 
+### Analytics Endpoints
+
+Administrative analytics endpoints require an admin bearer token with `view_analytics` permission:
+
+| Method | Path                            | Authentication | Success  | Purpose                                     |
+| ------ | ------------------------------- | -------------- | -------- | ------------------------------------------- |
+| `GET`  | `/api/v1/admin/analytics`       | Admin bearer   | `200 OK` | Return aggregated store analytics           |
+
+`GET /api/v1/admin/analytics` returns a report containing `sales_overview`, `revenue`, `order_statistics`, `payment_statistics`, `product_performance`, and `inventory_statistics`. Monetary values are two-decimal strings. `sales_overview` contains `total_orders`, `total_items_sold`, `total_customers`, `gross_sales`, and `average_order_value`: `gross_sales` sums the totals of non-cancelled orders, `average_order_value` divides gross sales by the non-cancelled order count rounded to the nearest cent, `total_items_sold` sums quantities in non-cancelled orders, and `total_customers` counts customer-role accounts. `revenue` contains `paid_payment_count`, `paid_revenue`, `pending_revenue`, and `refunded_amount` derived from payment records.
+
+`order_statistics` lists every order status (`pending`, `confirmed`, `processing`, `shipped`, `delivered`, `cancelled`) with `order_count` and `total_amount`, and `payment_statistics` lists every payment status (`pending`, `paid`, `failed`, `cancelled`, `refunded`) with `payment_count` and `total_amount`, including statuses with zero records. `product_performance` lists up to five products with `product_id`, `product_name`, `product_sku`, `units_sold`, and `revenue` ranked by units sold in non-cancelled orders. `inventory_statistics` contains `total_products`, `active_products`, `total_on_hand`, `total_reserved`, `total_available`, `low_stock_products`, `out_of_stock_products`, and `inventory_value`, where low stock means available quantity is at or below the low-stock threshold, out of stock means available quantity is zero, and inventory value multiplies available quantity by current product price.
+
 ## Compatibility
 
 - Error codes and envelope structure are part of the public API contract.

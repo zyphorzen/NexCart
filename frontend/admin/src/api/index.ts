@@ -16,6 +16,13 @@ export type { ApiClientErrorCode, ApiErrorOptions } from "./errors";
 export type {
   AdminAccess,
   AdminCategoryListQuery,
+  AnalyticsInventoryStatistics,
+  AnalyticsOrderStatusStatistic,
+  AnalyticsPaymentStatusStatistic,
+  AnalyticsProductPerformance,
+  AnalyticsReport,
+  AnalyticsRevenue,
+  AnalyticsSalesOverview,
   AdminInventoryListQuery,
   AdminOrderListQuery,
   AdminPaymentListQuery,

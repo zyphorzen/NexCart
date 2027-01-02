@@ -329,3 +329,58 @@ export interface AdminPaymentListQuery {
   sort_by?: PaymentSortField;
   sort_order?: SortOrder;
 }
+
+export interface AnalyticsSalesOverview {
+  total_orders: number;
+  total_items_sold: number;
+  total_customers: number;
+  gross_sales: string;
+  average_order_value: string;
+}
+
+export interface AnalyticsRevenue {
+  paid_payment_count: number;
+  paid_revenue: string;
+  pending_revenue: string;
+  refunded_amount: string;
+}
+
+export interface AnalyticsOrderStatusStatistic {
+  status: OrderStatus;
+  order_count: number;
+  total_amount: string;
+}
+
+export interface AnalyticsPaymentStatusStatistic {
+  status: PaymentStatus;
+  payment_count: number;
+  total_amount: string;
+}
+
+export interface AnalyticsProductPerformance {
+  product_id: number;
+  product_name: string;
+  product_sku: string;
+  units_sold: number;
+  revenue: string;
+}
+
+export interface AnalyticsInventoryStatistics {
+  total_products: number;
+  active_products: number;
+  total_on_hand: number;
+  total_reserved: number;
+  total_available: number;
+  low_stock_products: number;
+  out_of_stock_products: number;
+  inventory_value: string;
+}
+
+export interface AnalyticsReport {
+  sales_overview: AnalyticsSalesOverview;
+  revenue: AnalyticsRevenue;
+  order_statistics: AnalyticsOrderStatusStatistic[];
+  payment_statistics: AnalyticsPaymentStatusStatistic[];
+  product_performance: AnalyticsProductPerformance[];
+  inventory_statistics: AnalyticsInventoryStatistics;
+}

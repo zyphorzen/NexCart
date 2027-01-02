@@ -22,6 +22,7 @@ function(nexcart_configure_target target)
 endfunction()
 
 add_library(nexcart_core STATIC
+    src/application/analytics/analytics_service.cpp
     src/application/auth/auth_service.cpp
     src/application/authorization/authorization_service.cpp
     src/application/cart/cart_service.cpp
@@ -46,12 +47,14 @@ add_library(nexcart_core STATIC
     src/domain/payments/payment_query.cpp
     src/domain/products/product_query.cpp
     src/domain/users/user_query.cpp
+    src/http/admin_analytics_controller.cpp
     src/http/admin_category_controller.cpp
     src/http/admin_inventory_controller.cpp
     src/http/admin_order_controller.cpp
     src/http/admin_payment_controller.cpp
     src/http/admin_product_controller.cpp
     src/http/admin_user_controller.cpp
+    src/http/analytics_payload.cpp
     src/http/api_response.cpp
     src/http/auth_context.cpp
     src/http/auth_controller.cpp
@@ -76,6 +79,7 @@ add_library(nexcart_core STATIC
     src/infrastructure/database/migration_runner.cpp
     src/infrastructure/database/mysql_connection.cpp
     src/infrastructure/mysql/mysql_address_repository.cpp
+    src/infrastructure/mysql/mysql_analytics_repository.cpp
     src/infrastructure/mysql/mysql_cart_repository.cpp
     src/infrastructure/mysql/mysql_category_repository.cpp
     src/infrastructure/mysql/mysql_inventory_repository.cpp
@@ -105,6 +109,8 @@ if(BUILD_TESTING)
     find_package(GTest REQUIRED)
 
     add_executable(nexcart_unit_tests
+        tests/unit/analytics_payload_test.cpp
+        tests/unit/analytics_service_test.cpp
         tests/unit/api_response_test.cpp
         tests/unit/auth_service_test.cpp
         tests/unit/authorization_middleware_test.cpp

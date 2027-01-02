@@ -6,6 +6,7 @@
 #include <drogon/drogon.h>
 #include <drogon/orm/DbClient.h>
 
+#include "nexcart/application/analytics/analytics_service.h"
 #include "nexcart/application/auth/auth_service.h"
 #include "nexcart/application/authorization/authorization_service.h"
 #include "nexcart/application/cart/cart_service.h"
@@ -16,6 +17,7 @@
 #include "nexcart/application/products/product_service.h"
 #include "nexcart/application/users/user_service.h"
 #include "nexcart/config/config_loader.h"
+#include "nexcart/http/admin_analytics_controller.h"
 #include "nexcart/http/admin_category_controller.h"
 #include "nexcart/http/admin_inventory_controller.h"
 #include "nexcart/http/admin_order_controller.h"
@@ -36,6 +38,7 @@
 #include "nexcart/http/user_controller.h"
 #include "nexcart/infrastructure/database/mysql_connection.h"
 #include "nexcart/infrastructure/mysql/mysql_address_repository.h"
+#include "nexcart/infrastructure/mysql/mysql_analytics_repository.h"
 #include "nexcart/infrastructure/mysql/mysql_cart_repository.h"
 #include "nexcart/infrastructure/mysql/mysql_category_repository.h"
 #include "nexcart/infrastructure/mysql/mysql_inventory_repository.h"
@@ -67,6 +70,8 @@ int main() {
     };
     auto user_repository = std::make_shared<nexcart::infrastructure::mysql::MysqlUserRepository>(client_provider);
     auto address_repository = std::make_shared<nexcart::infrastructure::mysql::MysqlAddressRepository>(client_provider);
+    auto analytics_repository =
+        std::make_shared<nexcart::infrastructure::mysql::MysqlAnalyticsRepository>(client_provider);
     auto cart_repository = std::make_shared<nexcart::infrastructure::mysql::MysqlCartRepository>(client_provider);
     auto category_repository =
         std::make_shared<nexcart::infrastructure::mysql::MysqlCategoryRepository>(client_provider);
@@ -100,6 +105,8 @@ int main() {
         *authorization_service);
     auto payment_service = std::make_shared<nexcart::application::payments::PaymentService>(
         *payment_repository, *order_repository, *payment_provider, *authorization_service);
+    auto analytics_service = std::make_shared<nexcart::application::analytics::AnalyticsService>(
+        *analytics_repository, *authorization_service);
 
     app.registerMiddleware(std::make_shared<nexcart::http::AuthMiddleware>(token_service));
     app.registerMiddleware(std::make_shared<nexcart::http::AdminAuthorizationMiddleware>(authorization_service));
@@ -113,6 +120,7 @@ int main() {
     app.registerController(std::make_shared<nexcart::http::CategoryController>(category_service));
     app.registerController(std::make_shared<nexcart::http::ProductController>(product_service));
     app.registerController(std::make_shared<nexcart::http::UserController>(user_service));
+    app.registerController(std::make_shared<nexcart::http::AdminAnalyticsController>(analytics_service));
     app.registerController(std::make_shared<nexcart::http::AdminCategoryController>(category_service));
     app.registerController(std::make_shared<nexcart::http::AdminInventoryController>(inventory_service));
     app.registerController(std::make_shared<nexcart::http::AdminOrderController>(order_service));

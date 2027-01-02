@@ -4,6 +4,7 @@ import { adminSections } from "../admin/sections";
 import { ProtectedRoute } from "../components/auth/ProtectedRoute";
 import { RequirePermission } from "../components/auth/RequirePermission";
 import { AdminLayout } from "../components/layout/AdminLayout";
+import { AnalyticsPage } from "../pages/AnalyticsPage";
 import { CategoriesPage } from "../pages/CategoriesPage";
 import { CustomerDetailPage } from "../pages/CustomerDetailPage";
 import { CustomersPage } from "../pages/CustomersPage";
@@ -125,6 +126,14 @@ export const appRoutes: RouteObject[] = [
             element: (
               <RequirePermission permission="manage_users">
                 <CustomerDetailPage />
+              </RequirePermission>
+            ),
+          },
+          {
+            path: "analytics",
+            element: (
+              <RequirePermission permission="view_analytics">
+                <AnalyticsPage />
               </RequirePermission>
             ),
           },

@@ -153,6 +153,7 @@ The customer application and admin dashboard are independent React, TypeScript, 
 - The admin inventory interface from Phase 22 adds a URL-synchronized stock overview with product lookup, low-stock indicators, filtering, sorting, and pagination, plus product inventory detail pages with threshold updates, signed stock adjustments, conflict handling, and paginated adjustment history.
 - The admin order interface from Phase 23 adds a URL-synchronized order overview with status and customer filters, sorting, and pagination, plus order detail pages with item and address summaries, fulfillment status transitions, confirmation-protected cancellation, and permission-gated payment verification.
 - The admin customer interface from Phase 24 adds a URL-synchronized customer overview with name and email search, role and account status filters, sorting, and pagination, plus customer detail pages with account metadata and editing for profile fields, roles, and account status with self-protection for the signed-in administrator.
+- The analytics interface from Phase 25 adds a permission-protected backend report aggregating sales, revenue and payment statuses, order statuses, top product performance, and inventory health, plus an admin dashboard at `/analytics` with refresh, loading, error, retry, empty, and permission-aware states.
 - The customer application becomes an installable PWA in Phase 26.
 
 ## Deployment Topology
