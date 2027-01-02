@@ -5,6 +5,8 @@ import { ProtectedRoute } from "../components/auth/ProtectedRoute";
 import { RequirePermission } from "../components/auth/RequirePermission";
 import { AdminLayout } from "../components/layout/AdminLayout";
 import { CategoriesPage } from "../pages/CategoriesPage";
+import { CustomerDetailPage } from "../pages/CustomerDetailPage";
+import { CustomersPage } from "../pages/CustomersPage";
 import { DashboardPage } from "../pages/DashboardPage";
 import { InventoryDetailPage } from "../pages/InventoryDetailPage";
 import { InventoryPage } from "../pages/InventoryPage";
@@ -107,6 +109,22 @@ export const appRoutes: RouteObject[] = [
             element: (
               <RequirePermission permission="manage_orders">
                 <OrderDetailPage />
+              </RequirePermission>
+            ),
+          },
+          {
+            path: "customers",
+            element: (
+              <RequirePermission permission="manage_users">
+                <CustomersPage />
+              </RequirePermission>
+            ),
+          },
+          {
+            path: "customers/:id",
+            element: (
+              <RequirePermission permission="manage_users">
+                <CustomerDetailPage />
               </RequirePermission>
             ),
           },

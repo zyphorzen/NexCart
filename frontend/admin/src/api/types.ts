@@ -117,6 +117,7 @@ export interface Product {
 
 export type SortOrder = "asc" | "desc";
 export type ProductSortField = "name" | "price" | "created_at" | "updated_at";
+export type UserSortField = "created_at" | "updated_at" | "email" | "full_name";
 export type CategorySortField = "name" | "created_at" | "updated_at";
 export type InventorySortField =
   | "product_id"
@@ -144,6 +145,24 @@ export interface AdminCategoryListQuery {
   is_active?: boolean;
   sort_by?: CategorySortField;
   sort_order?: SortOrder;
+}
+
+export interface AdminUserListQuery {
+  page?: number;
+  per_page?: number;
+  search?: string;
+  role?: UserRole;
+  is_active?: boolean;
+  sort_by?: UserSortField;
+  sort_order?: SortOrder;
+}
+
+export interface UpdateUserInput {
+  email?: string;
+  full_name?: string;
+  phone?: string | null;
+  role?: UserRole;
+  is_active?: boolean;
 }
 
 export interface ProductImageInput {

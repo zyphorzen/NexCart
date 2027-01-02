@@ -21,6 +21,7 @@ export type {
   AdminPaymentListQuery,
   AdminPermission,
   AdminProductListQuery,
+  AdminUserListQuery,
   ApiErrorCode,
   ApiErrorDetail,
   ApiMeta,
@@ -56,6 +57,8 @@ export type {
   UpdateInventoryInput,
   UpdateOrderStatusInput,
   UpdateProductInput,
+  UpdateUserInput,
   User,
   UserRole,
+  UserSortField,
 } from "./types";

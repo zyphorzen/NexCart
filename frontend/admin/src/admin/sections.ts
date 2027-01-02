@@ -40,6 +40,7 @@ export const adminSections: readonly AdminSection[] = [
     description: "Search customer accounts and review customer details.",
     permission: "manage_users",
     phase: "Phase 24",
+    available: true,
   },
   {
     path: "/analytics",
